@@ -28,6 +28,7 @@ import { ReliefShade, SunShadow } from './sunShadow';
 import { lookFrom } from '@/maps';
 import { setArable } from './features/fields';
 import { DEG } from '@/core/math';
+import { updateGusts } from './shaders/gusts';
 import { Trees } from './trees';
 import { Charts } from './charts';
 import { Squares } from './squares';
@@ -299,6 +300,9 @@ export class World {
     return this.trees!.hit(p, radius) ? 'tree' : this.props!.hit(p, radius) || this.scenery.hit(p, radius) || this.squares?.hit(p, radius) ? 'building' : null;
   }
 
+  /** Fewer trees close by when time is short, 0..1. */
+  set density(s: number) { if (this.trees) this.trees.density = s; }
+
   /** Keeps trees from blocking the camera's view of the craft. */
   focus(p: THREE.Vector3, on: boolean): void { this.trees!.craft.value.set(p.x, p.y, p.z, on ? 1 : 0); }
 
@@ -344,6 +348,7 @@ export class World {
     perf.lap('squares');
     this.charts.update(camera, 1.5);
     perf.lap('charts');
+    updateGusts(dt, w.wind, w.settings.turbulence + this.forecast.air.storm * 0.6);
     this.trees!.update(camera, 1.6);
     perf.lap('trees');
     this.props!.update(camera, 0.8);

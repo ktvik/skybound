@@ -1,3 +1,4 @@
+import { GUST_GLSL, gustUniforms } from './shaders/gusts';
 import * as THREE from 'three';
 import { hash2, mulberry32 } from '@/core/random';
 import type { Palette, Surface } from '@/landscapes';
@@ -50,7 +51,7 @@ export class GroundCover {
     this.reset(field, palette);
     this.mesh = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { ...atmosphereUniforms, uRange: { value: (window * CELL) / 2 }, uWind: { value: new THREE.Vector3() }, uBlob: { value: new THREE.Vector4(0, 0, 1, 0) } },
+      uniforms: { ...atmosphereUniforms, uRange: { value: (window * CELL) / 2 }, ...gustUniforms, uWind: { value: new THREE.Vector3() }, uBlob: { value: new THREE.Vector4(0, 0, 1, 0) } },
       vertexShader: /* glsl */ `
         attribute vec4 aPlace; // root, height
         attribute vec4 aLook;  // tint, turn
@@ -59,6 +60,7 @@ export class GroundCover {
         varying vec3 vWorld, vCol;
         varying float vUp;
         ${ATMOSPHERE_GLSL}
+        ${GUST_GLSL}
         void main() {
           float d = distance(aPlace.xz, cameraPosition.xz);
           float size = aPlace.w * smoothstep(uRange, uRange * .62, d);
@@ -69,7 +71,8 @@ export class GroundCover {
           float spread = .35 + aPlace.w * .75;
           vec3 w = aPlace.xyz + vec3((c * p.x - s * p.z) * spread, p.y * size, (s * p.x + c * p.z) * spread);
           // Gusts roll across the field.
-          float gust = vnoise(w.xz / 7. - uWind.xz * uTime * .22);
+          // Small gusts of its own on top of the great ones that go through the trees.
+          float gust = vnoise((w.xz - uGust.xy * 1.5) / 7.) * .55 + gustAt(w.xz) * .55;
           float bend = p.y * p.y * (.12 + gust * .7) * (.15 + length(uWind) * .09) * aPlace.w;
           w.xz += normalize(uWind.xz + vec2(1e-4)) * bend + sin(uTime * 5. + aLook.w * 40.) * .012 * p.y;
           w.y -= bend * .35;

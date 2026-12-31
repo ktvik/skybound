@@ -609,6 +609,7 @@ export class Game {
     }
     if (!draw) return;
     world.focus(session.craft.object.position, rig.mode !== 'pilot' || rig.showcase);
+    world.density = renderer.spare;
     world.update(this.mode === 'paused' ? 0 : dt, renderer.camera.position, session.craft.object.position, session.craft.size * 0.45, this.mode === 'flying');
     this.report.update(dt, this.mode === 'flying' ? session.stats.time : null);
     renderer.visor.time = (renderer.visor.time + dt) % 3600;

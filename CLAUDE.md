@@ -20,6 +20,7 @@ The boat simulator is a game of its own; its wave module was ported, not shared.
 - **Two ways to steer, in every craft but the balloon** (`craft.free`), a compass band, keys and gamepad of one's own choice, cameras square behind that stay as turned. Tests: `controls_test.py`, `input_test.py`, `camera_test.py`. Assisted flight is the same as before: two flights of 40 s, identical at every sample. Weight shift had no effect without help before this; it does now.
 - **Keys and buttons for each craft** (`bindings_test.py`): stored as `<craft>:<control>.<part>`, older shared choices are copied to every craft at start. `input_test.py` still reads the old name `stick.right` in one line and stops there; the rest passes with the new name. The player is asked before that test is changed.
 - **View button and drone fly-by** (`view_test.py`): asked for by the player. The last view check in `camera_test.py` ("and then lists the views", by a second tap) describes the button as it was and fails now; not changed without asking.
+- **Woods** (`trees_test.py`): density of their own, drawn by distance, moving with the wind. Flight inland at Egersund: main thread 2.3 ms as before, trees 461 -> 494 thousand triangles low down; from high up 29 % fewer trees are sent. Not measured on a phone.
 - Not checked: a real gamepad (only a simulated one), and whether the Claude app lets a page see one. If the page is refused, the settings say so.
 - A paraglider reaches some 95 degrees in wingovers with good timing (full brake, trimmers in); a whole loop was not reached in 16 tries with different techniques.
 - After a reload the first pictures log shadow-texture warnings in the test browser, as the version before did.
@@ -56,6 +57,8 @@ Not wanted, by decision: hiding buildings behind terrain as a first step, droppi
 The boat simulator's `offing.ts` was left out; it is taken as zero.
 
 ## Next
+
+Wanted by the player (31 December); the order is a proposal not yet confirmed: live weather from MET as a choice of its own; real heights streamed from Kartverket; woods, houses (building register and scan), roads (NVDB) and railways (Bane NOR) square by square; N50 cut into squares beforehand. When all of Norway is streamed, **made-up country goes**. Then: tests that fly in `fjord`, `hills` and so on need another place (ask first), the game opened straight from disk needs something to show, and so does a flight without a network.
 
 1. Try it on a phone: turn on telemetry in the settings and press "Finn flaskehalsen".
 2. Split the longest steps of `Squares.furnish` (single ones take 10 to 30 ms here).

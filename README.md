@@ -98,6 +98,12 @@ and air carried by the wing counts as extra mass in all directions.
 - The view button: a tap puts angle and distance back, holding it lists the views. The fly-by (`game/flyby.ts`) is one pass of a drone out of several, and goes back to the view before it.
 - The cameras behind go by the nose, not by the course over the ground, and hold still through a loop.
 
+## Woods
+
+`src/world/trees`. What a wood is like is its own affair (`stands.ts`): it is told apart from the others and measured, and how closely its trees stand follows from its size, the way to the next one, how deep inside one is and how old that part is. Where the land is scanned, the number of crowns is as seen and only what stands between and below them is filled in, by the height of the trees.
+How many are drawn goes with the distance (`index.ts`, `tier.ts`): half as far as there are trees, the rest about half as far, a thicket close by that is gone from high up and draws in when time is short.
+Grass and trees move with the same gusts (`shaders/gusts.ts`). Trees lean, swing at a pace that goes with their height, and tremble when near; further off only the light of the gusts is left. Snow makes them stiff, rain dark. All of it is in the shader, so it costs nothing out of view.
+
 ## Measuring
 
 Turn on telemetry in the settings, or add `?perf` to the address, for a panel with time per frame, mean and worst hundredth, time spent building, and triangles. `worker` and `sectors` can be switched off and on while flying. `?noworker` does without the worker altogether.
