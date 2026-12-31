@@ -24,6 +24,11 @@ node tools/balance_test.mjs     # sharpness goes down and up again without hunti
 python3 tools/perf_bench.py     # what the main thread spends on fixed routes, and triangles; DIST=<build> picks the build
 ```
 
+## Online
+
+Every push to `main` is built by `.github/workflows/pages.yml`. When GitHub Pages is turned on for the repository
+(Settings > Pages > Source: GitHub Actions) the game is also put on the site. Until then only the build runs.
+
 ## Structure
 
 | Folder | Contents |
