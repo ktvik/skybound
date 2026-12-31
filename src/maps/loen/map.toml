@@ -1,0 +1,58 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 71600
+n = 6887600
+lat = 61.875
+lon = 6.84
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["4651_Stryn"]
+
+# Half side of the square round the centre to fetch from OpenStreetMap.
+core = 2500
+
+# How steeply the sea bed falls.
+shelf = 0.55
+
+# Ships at anchor, from the centre.
+# Cruise ships lie off Loen in summer; the biggest go alongside at Olden.
+ships = [{ vessel = "cruise", e = -1500, n = -900, course = 330, months = [5, 6, 7, 8, 9] }]
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[0, 700, 1800]]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+# The club's built take-off east of the cable car, and the exit west of the restaurant: 185 m straight down.
+[[sites]]
+id = "hovenStart"
+launches = ["hillFoot"]
+e = 71535
+n = 6888333
+heading = 165
+landing = { e = 72380, n = 6886486 }
+
+[[sites]]
+id = "hovenExit"
+launches = ["cliff"]
+e = 71422
+n = 6888372
+heading = 188
+landing = { e = 72380, n = 6886486 }
+
+[[sites]]
+id = "loenDrop"
+launches = ["planeDrop"]
+e = 72380
+n = 6886486
+heading = 300
+landing = { e = 72380, n = 6886486 }
+
+[[sites]]
+id = "lodalen"
+launches = ["meadow"]
+e = 72380
+n = 6886486
+heading = 300
+landing = { e = 72668, n = 6886656 }

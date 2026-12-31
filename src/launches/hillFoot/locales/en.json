@@ -1,0 +1,6 @@
+{
+  "launch.hillFoot.name": "Steep hill",
+  "option.hillHeight": "Hill height",
+  "action.run": "Hold to run",
+  "hint.run": "Hold the button: run until the lines snap tight and the wing comes up, and keep going until you fly."
+}

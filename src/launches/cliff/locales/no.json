@@ -1,0 +1,6 @@
+{
+  "launch.cliff.name": "Basehopp",
+  "option.cliffHeight": "Høyde på stupet",
+  "action.jump": "Hopp",
+  "hint.cliff": "Du står på kanten. Hopp godt ut fra veggen."
+}

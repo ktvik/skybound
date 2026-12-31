@@ -1,0 +1,14 @@
+{
+  "kind.fair": "Clear and fine",
+  "kind.cumulus": "Cumulus",
+  "kind.stratus": "Low fog layer",
+  "kind.overcast": "Overcast",
+  "kind.rain": "Rain",
+  "kind.showers": "Showers",
+  "kind.thunder": "Thunderstorms",
+  "kind.custom": "My own",
+  "weather.rain": "It is starting to rain.",
+  "weather.snow": "It is starting to snow.",
+  "weather.dry": "The rain is easing off.",
+  "weather.thunder": "Thunder, about {km} km away. Keep well clear of the cloud."
+}

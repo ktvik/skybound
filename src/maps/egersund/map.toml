@@ -1,0 +1,494 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = -12100
+n = 6525000
+lat = 58.585
+lon = 6.21
+
+# Detailed area, the cell of the ground the game gets, and the cell of the raw scan, m. The last two must be 4 to 1; these are 16384, 8 and 2 if left out.
+# Twice as wide as the first maps, so everything is measured half as finely again.
+side = 30720
+cell = 12
+fine = 3
+# Cut into squares that are fetched while flying, instead of all at once.
+tiles = true
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["1101_Eigersund", "1114_Bjerkreim", "1111_Sokndal", "1112_Lund", "1119_Ha", "1122_Gjesdal", "4228_Sirdal"]
+
+# Municipalities whose building register fills in the houses no map has drawn.
+register = ["1114_Bjerkreim"]
+
+# Squares to fetch from OpenStreetMap: east, north, half side.
+osm = [
+  [-24300, 6515000, 3000],
+  [-18900, 6511200, 1500],
+  [-21500, 6522400, 1500],
+  [-16500, 6533300, 1500],
+  [-11300, 6535900, 1000],
+  [600, 6538600, 2000],
+  [200, 6535400, 1000],
+  [-15500, 6528700, 1200],
+  [-8000, 6531200, 1200],
+  [-25900, 6511300, 1000],
+  [-32300, 6512900, 500],
+  # Where the building register of Bjerkreim has houses the topographic map leaves out.
+  [-27100, 6526000, 1000], [-27100, 6528000, 1000], [-27100, 6538000, 1000], [-25100, 6526000, 1000], [-25100, 6536000, 1000], [-25100, 6538000, 1000],
+  [-23100, 6522000, 1000], [-23100, 6524000, 1000], [-23100, 6526000, 1000], [-23100, 6528000, 1000], [-23100, 6530000, 1000], [-23100, 6536000, 1000],
+  [-23100, 6538000, 1000], [-21100, 6522000, 1000], [-21100, 6524000, 1000], [-21100, 6526000, 1000], [-21100, 6530000, 1000], [-21100, 6532000, 1000],
+  [-21100, 6534000, 1000], [-21100, 6536000, 1000], [-21100, 6538000, 1000], [-19100, 6524000, 1000], [-19100, 6526000, 1000], [-19100, 6528000, 1000],
+  [-19100, 6530000, 1000], [-19100, 6532000, 1000], [-19100, 6536000, 1000], [-17100, 6524000, 1000], [-17100, 6526000, 1000], [-17100, 6528000, 1000],
+  [-17100, 6530000, 1000], [-17100, 6532000, 1000], [-17100, 6534000, 1000], [-17100, 6536000, 1000], [-15100, 6526000, 1000], [-15100, 6528000, 1000],
+  [-15100, 6530000, 1000], [-15100, 6532000, 1000], [-15100, 6534000, 1000], [-15100, 6536000, 1000], [-15100, 6538000, 1000], [-13100, 6528000, 1000],
+  [-13100, 6530000, 1000], [-13100, 6534000, 1000], [-13100, 6536000, 1000], [-13100, 6538000, 1000], [-11100, 6528000, 1000], [-11100, 6534000, 1000],
+  [-11100, 6536000, 1000], [-11100, 6538000, 1000], [-11100, 6540000, 1000], [-9100, 6532000, 1000], [-9100, 6540000, 1000], [-7100, 6530000, 1000],
+  [-7100, 6538000, 1000], [-1100, 6536000, 1000], [-1100, 6540000, 1000], [900, 6536000, 1000], [900, 6540000, 1000], [2900, 6536000, 1000],
+]
+
+# Half side of the square round the centre to fetch from OpenStreetMap.
+core = 0
+
+# How steeply the sea bed falls.
+shelf = 0.5
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [
+  [-12090, -10682, 2400],
+  [-13800, -12000, 1800],
+  [-13500, -13750, 1200],
+  [-13335, -9570, 900],
+  [-6700, -13800, 1500],
+  [1420, 10336, 1200],
+]
+
+# Quay walls, parked cars, graves, pitches and street lamps.
+town = true
+
+# Quarters of old wooden houses: east, north, radius.
+old = [[-24330, 6514050, 330], [-24060, 6514090, 200]]
+
+# OpenStreetMap ids of buildings modelled by hand in landmarks/.
+replace = ["432658926", "611871768", "557704146", "931432692", "931430902", "931430904", "931430914", "931430915"]
+
+# Piers where no small boats lie: the landing in Ørsdalen is kept for M/K Ørsdølen.
+bare = ["393238141"]
+
+# Old trees that stand by themselves, from the laser scan: east, north, height.
+trees = [
+  [-24223, 6514268, 11.1],
+  [-24241, 6514265, 8.6],
+  [-24235, 6514265, 10.1],
+  [-24274, 6514256, 13.4],
+  [-24277, 6514250, 13.2],
+  [-24265, 6514247, 17.2],
+  [-24271, 6514244, 14.5],
+  [-24265, 6514229, 18.5],
+  [-24259, 6514223, 19.1],
+  [-24277, 6514217, 16.1],
+  [-24262, 6514217, 16.7],
+  [-24268, 6514211, 16.6],
+  [-24262, 6514211, 19.5],
+  [-24244, 6514211, 12.0],
+  [-24274, 6514199, 20.1],
+  # Rows along the churchyard at Bjerkreim.
+  [-17870, 6528252, 8.7], [-17873, 6528249, 8.4], [-17877, 6528243, 4.2], [-17880, 6528239, 4.4], [-17886, 6528232, 4.2],
+  [-17890, 6528228, 7.1], [-17892, 6528223, 6.6], [-17896, 6528218, 10.9], [-17898, 6528214, 9.9], [-17902, 6528208, 10.9],
+  [-17906, 6528203, 12.8], [-17908, 6528197, 9.9], [-17776, 6528234, 6.1], [-17779, 6528229, 4.2], [-17791, 6528223, 8.5],
+  [-17788, 6528222, 8.8], [-17799, 6528218, 9.5], [-17813, 6528212, 9.1], [-17824, 6528208, 9.2], [-17837, 6528200, 10.1],
+  [-17848, 6528194, 8.2], [-17860, 6528190, 9.2], [-17874, 6528184, 11.5],
+]
+
+# Vessels at the quay: kind, near east and north, scale, length, beam. They are moved to the nearest stretch that is long enough.
+alongside = [
+  ["seiner", -25680, 6512900, 1, 68, 14],
+  ["seiner", -25310, 6513330, 0.9, 62, 13],
+  ["seiner", -25110, 6512690, 1, 68, 14],
+  ["trawler", -25420, 6513060, 1, 28, 8],
+  ["trawler", -25600, 6513080, 0.85, 24, 7],
+  ["seiner", -24820, 6514130, 0.8, 54, 11],
+  ["trawler", -24560, 6514270, 0.9, 25, 7],
+  ["rescue", -24318, 6514268, 1, 22, 6],
+  ["trawler", -24440, 6514160, 0.8, 22, 6],
+  ["cargo", -25400, 6514740, 0.5, 84, 13],
+  ["trawler", -24690, 6514060, 1, 28, 8],
+]
+
+# Points of interest for labels and the overview map: name, east, north, height of the label over the ground, kind (see src/maps/common/poi.ts).
+# These come first; churches, waterfalls, huts, museums and so on are found in the maps by themselves.
+pois = [
+  ["Egersund kirke", -24286, 6514229, 34, "church"],
+  ["Varberg", -24731, 6513690, 82, "view"],
+  ["Eigerøy bru", -25435, 6515430, 40, "bridge"],
+  ["Aker Solutions", -25560, 6511290, 44, "industry"],
+  ["Pelagia sildoljefabrikk", -25080, 6512630, 86, "industry"],
+  ["Prima Protein", -25790, 6512940, 46, "industry"],
+  ["Pelagia Egersund Seafood", -25367, 6513349, 28, "industry"],
+  ["AMFI Eikunda", -24029, 6514383, 28, "sight"],
+  ["Rådhuset", -24088, 6514254, 24, "sight"],
+  ["Strandgaten", -24440, 6514070, 24, "sight"],
+  ["Husabø ungdomsskole", -24321, 6513832, 22, "school"],
+  ["Husabø skole", -24296, 6513735, 20, "school"],
+  ["Dalane videregående skole", -23447, 6515591, 24, "school"],
+  ["Eigerøy skole", -26305, 6514823, 20, "school"],
+  ["Grøne Bråden skole", -23604, 6515985, 20, "school"],
+  ["Rundevoll skole", -24729, 6511991, 20, "school"],
+  ["Samfundets skole", -24114, 6513456, 20, "school"],
+  ["Dalane folkemuseum", -22652, 6516348, 20, "museum"],
+  ["Fayancemuseet", -23999, 6514298, 20, "museum"],
+  ["Egersundshallen", -24330, 6513424, 22, "sport"],
+  ["Idrettsparken", -24402, 6513588, 14, "sport"],
+  ["Vanntårnet", -24470, 6512999, 24, "sight"],
+  ["Eigerøy fyr", -32300, 6512870, 46, "lighthouse"],
+  ["Kaupanes", -25560, 6513180, 30, "harbour"],
+  ["Fløyen", -24619, 6514391, 16, "view"],
+  ["Årstadfjellet", -23599, 6513748, 16, "view"],
+]
+
+# Small marinas the maps miss: east and north from the centre, length.
+marinas = [[1000, 6200, 16], [-4300, 8300, 18]]
+
+# Hub height and rotor of the wind farms (lat, lon, hub, rotor); each turbine takes those of the nearest.
+wind = [
+  [58.4267, 6.0836, 93, 114],
+  [58.3856, 6.0856, 87, 126],
+  [58.589, 5.932, 125, 130],
+  [58.7, 6.05, 125, 130],
+  [58.63, 5.72, 80, 93],
+]
+
+# Colours by OpenStreetMap id: walls, roof.
+[paint]
+939690236 = [0xd69a45, 0x54403a]
+1540715769 = [0xb9a88c, 0x3a3b3d]
+661219097 = [0x8f4a35, 0xa8492c]
+692436709 = [0x8d3527, 0x44474a]
+953683168 = [0xe4e2da, 0x5a5e62]
+953684130 = [0xdfe3e5, 0x8b9196]
+693995118 = [0xdde2e4, 0x767c80]
+942103542 = [0xe9e6dc, 0x44474a]
+953683581 = [0x8a2e22, 0x44474a]
+953683580 = [0x8a2e22, 0x44474a]
+953683583 = [0x8a2e22, 0x44474a]
+1010014271 = [0x8a2e22, 0x44474a]
+
+# Boats in regular service. `osm`: ways of the route; `via`: a way across a lake is found; `line`: drawn by hand, from the centre.
+# M/K Ørsdølen, 1964: Sundays in summer from Odlandstø by Dyrskog and Lauperak to Vassbø. Here every day.
+[[ferries]]
+vessel = "lakeboat"
+speed = 4.4
+months = [6, 7, 8]
+via = [[-14972, 6529268], [-8395, 6532500], [-8900, 6531300], [-1500, 6535050]]
+
+# What the maps leave out, drawn by hand with the tags of OpenStreetMap: metres from the centre.
+# The churchyard at Bjerkreim, after the topographic map: graves, paths, and the fence towards the car park and the school.
+[[drawn]] # Bjerkreim churchyard, south of the church
+tags = { landuse = "cemetery", density = 0.7 }
+p = [[-5800.1, 3188.4], [-5783.1, 3178.3], [-5696.7, 3218.8], [-5728.7, 3235.9], [-5732.4, 3235.3], [-5746.8, 3210.3], [-5752.7, 3208.7], [-5781.5, 3213.5], [-5800.1, 3188.4]]
+[[drawn]] # between the church and the north path
+tags = { landuse = "cemetery", density = 0.6 }
+p = [[-5767.1, 3232.7], [-5754.8, 3251.3], [-5735.1, 3239.1], [-5740.9, 3226.3], [-5767.1, 3232.7]]
+[[drawn]] # north, inside the hedge
+tags = { landuse = "cemetery", density = 0.45 }
+p = [[-5759.6, 3257.7], [-5744.1, 3279.6], [-5740.4, 3275.3], [-5705.2, 3251.3], [-5716.4, 3235.9], [-5731.3, 3240.1], [-5753.7, 3254.5], [-5759.6, 3257.7]]
+[[drawn]] # north, the new part
+tags = { landuse = "cemetery", density = 0.15 }
+p = [[-5733.5, 3278.0], [-5714.8, 3293.5], [-5692.9, 3278.0], [-5702.0, 3256.7], [-5733.5, 3278.0]]
+[[drawn]] # east, inside the hedge
+tags = { landuse = "cemetery", density = 0.4 }
+p = [[-5712.1, 3234.3], [-5701.5, 3248.1], [-5676.4, 3231.1], [-5691.9, 3220.4], [-5712.1, 3234.3]]
+[[drawn]] # east, the new part
+tags = { landuse = "cemetery", density = 0.15 }
+p = [[-5697.7, 3254.0], [-5689.7, 3273.2], [-5683.3, 3274.3], [-5653.5, 3258.8], [-5669.5, 3235.3], [-5697.7, 3254.0]]
+[[drawn]]
+tags = { highway = "footway", width = 2.6 }
+p = [[-5804.1, 3188.4], [-5784.1, 3219.9], [-5778.0, 3232.7], [-5768.7, 3231.1], [-5756.9, 3255.1]]
+[[drawn]]
+tags = { highway = "footway", width = 2.6 }
+p = [[-5756.9, 3255.1], [-5732.7, 3238.5], [-5718.0, 3234.3], [-5692.9, 3219.9]]
+[[drawn]]
+tags = { highway = "footway", width = 2.6 }
+p = [[-5784.1, 3219.9], [-5776.7, 3213.5], [-5751.1, 3209.7], [-5732.7, 3238.5]]
+[[drawn]]
+tags = { highway = "footway", width = 2.6 }
+p = [[-5715.9, 3234.8], [-5690.3, 3276.4]]
+[[drawn]]
+tags = { highway = "footway", width = 2.6 }
+p = [[-5712.1, 3296.7], [-5690.3, 3279.6], [-5672.7, 3272.1], [-5656.7, 3259.9]]
+[[drawn]]
+tags = { barrier = "fence", fence_type = "picket" }
+p = [[-5760.7, 3258.0], [-5779.3, 3233.7], [-5811.9, 3193.2], [-5806.3, 3189.7]]
+[[drawn]]
+tags = { barrier = "gate" }
+p = [[-5806.3, 3189.7], [-5802.3, 3187.3]]
+[[drawn]]
+tags = { barrier = "fence", fence_type = "picket" }
+p = [[-5802.3, 3187.3], [-5783.3, 3176.1], [-5738.8, 3196.9], [-5696.1, 3217.7]]
+[[drawn]]
+tags = { barrier = "hedge" }
+p = [[-5740.9, 3280.1], [-5705.2, 3255.6]]
+[[drawn]]
+tags = { barrier = "hedge" }
+p = [[-5699.3, 3251.6], [-5672.1, 3233.7]]
+# The car park between the church and the school.
+[[drawn]]
+tags = { amenity = "parking" }
+p = [[-5807.1, 3187.3], [-5785.2, 3174.0], [-5787.9, 3170.8], [-5789.5, 3152.7], [-5790.0, 3143.3], [-5827.3, 3144.1], [-5827.9, 3149.5], [-5807.1, 3187.3]]
+# The quay at Odlandstø, and the landing below Kleppali.
+[[drawn]]
+tags = { man_made = "quay", mooring = "no" }
+p = [[-2846.3, 4240.3], [-2836, 4246.6], [-2831, 4240.4], [-2842.8, 4235.5], [-2846.3, 4240.3]]
+[[drawn]]
+tags = { man_made = "quay", mooring = "no" }
+p = [[-1129.8, 5406.9], [-1120.4, 5410.4]]
+# Stone walls round the meadows of Kleppali.
+[[drawn]]
+tags = { barrier = "wall" }
+p = [[-1032, 5627], [-1009, 5641], [-988, 5656], [-974, 5661]]
+[[drawn]]
+tags = { barrier = "wall" }
+p = [[-1016, 5583], [-994, 5589], [-975, 5588]]
+
+# M/K Ørsdølen at the quay at Odlandstø, and at the landing in Ørsdalen at the far end of the lake.
+[[ships]]
+vessel = "lakeboat"
+e = -2842.6
+n = 4245.8
+course = 239
+[[ships]]
+vessel = "lakeboat"
+e = 10740.2
+n = 10079
+course = 234
+
+# Bus routes with a timetable (see timetable.ts): stops in order, found along the roads. `<` and `>` are where the route leaves the map.
+[[buses]]
+id = "83"
+stops = [["Egersund bussterminal", -24117, 6514372], ["Egersund stasjon", -24011, 6515207], ["Eigerøy bru", -25569, 6515335], ["Leidland", -26409, 6515867], [">", -27430, 6515900]]
+[[buses]]
+id = "83 Hovland"
+stops = [["<", -27430, 6515900], ["Hovland", -25778, 6511426], ["Eigerøy bru", -25569, 6515335], ["Egersund stasjon", -24050, 6515200], ["Egersund bussterminal", -24117, 6514372]]
+[[buses]]
+id = "93"
+stops = [["Egersund bussterminal", -24117, 6514372], ["Egersund stasjon", -24011, 6515207], ["Tengs", -24169, 6517364], ["Kleivane", -21072, 6523678], ["Bjerkreim", -17175, 6529000], ["Vikeså", -17083, 6533390]]
+
+# Station tracks trains stand on besides the main line: ways of OpenStreetMap, and the number of the track.
+[[sidings]]
+station = "Egersund"
+track = "1"
+osm = ["198625284"]
+[[sidings]]
+station = "Egersund"
+track = "3"
+osm = ["633869866", "633869872"]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+# Strips: length and course from the club's safety assessments, laid out where the ground and the farms fit the description.
+# Hills round the town and up at Helleland are chosen from the terrain: even ground, open ahead, and a field within reach.
+[[sites]]
+id = "hegelstad"
+area = "bjerkreim"
+launches = ["hillFoot"]
+e = -10672
+n = 6535336
+heading = 272
+landing = { e = -10963, n = 6535857 }
+
+[[sites]]
+id = "koldal"
+area = "koldal"
+launches = ["hillFoot"]
+e = -18775
+n = 6511343
+heading = 234
+landing = { e = -18496, n = 6511155 }
+
+[[sites]]
+id = "koldalSouth"
+area = "koldal"
+launches = ["hillFoot"]
+e = -18035
+n = 6510844
+heading = 149
+landing = { e = -17905, n = 6510501 }
+
+[[sites]]
+id = "traelafjellet"
+area = "orsdalsvatnet"
+launches = ["hillFoot"]
+e = -5761
+n = 6532040
+heading = 307
+landing = { e = -8449, n = 6531120 }
+
+[[sites]]
+id = "aasmundstad"
+area = "orsdalsvatnet"
+launches = ["hillFoot"]
+e = -9838
+n = 6532568
+heading = 174
+landing = { e = -8449, n = 6531120 }
+
+[[sites]]
+id = "midtklatten"
+area = "orsdalsvatnet"
+launches = ["hillFoot"]
+e = -2422
+n = 6533534
+heading = 324
+landing = { e = 287, n = 6535527 }
+
+[[sites]]
+id = "stigen"
+area = "orsdalsvatnet"
+launches = ["hillFoot"]
+e = -1630
+n = 6535610
+heading = 118
+landing = { e = 287, n = 6535527 }
+
+[[sites]]
+id = "stavtjorn"
+area = "stavtjorn"
+launches = ["hillFoot"]
+e = -816
+n = 6538682
+heading = 39
+landing = { e = 500, n = 6538902 }
+
+[[sites]]
+id = "ege"
+area = "egersund"
+launches = ["runway"]
+e = -25387
+n = 6521058
+heading = 237.4
+strip = { length = 450, width = 10 }
+
+[[sites]]
+id = "tengesdal"
+area = "bjerkreim"
+launches = ["runway"]
+e = -20817
+n = 6522739
+heading = 250
+strip = { length = 500, width = 10 }
+
+[[sites]]
+id = "vardberg"
+area = "egersund"
+launches = ["hillFoot"]
+e = -24772
+n = 6513698
+heading = 287
+landing = { e = -24517, n = 6513576 }
+
+[[sites]]
+id = "strandaasen"
+area = "egersund"
+launches = ["hillFoot"]
+e = -23533
+n = 6511915
+heading = 293
+landing = { e = -24055, n = 6511734 }
+
+[[sites]]
+id = "kompaasen"
+area = "egersund"
+launches = ["hillFoot"]
+e = -25944
+n = 6511800
+heading = 100
+landing = { e = -25621, n = 6511368 }
+
+[[sites]]
+id = "nokkaasen"
+area = "egersund"
+launches = ["hillFoot"]
+e = -21087
+n = 6517149
+heading = 142
+landing = { e = -20449, n = 6516696 }
+
+[[sites]]
+id = "sandfjellet"
+area = "egersund"
+launches = ["hillFoot"]
+e = -20502
+n = 6515835
+heading = 336
+landing = { e = -20449, n = 6516696 }
+
+[[sites]]
+id = "kjertaasen"
+area = "helleland"
+launches = ["hillFoot"]
+e = -18352
+n = 6521731
+heading = 287
+landing = { e = -18781, n = 6520881 }
+
+[[sites]]
+id = "middagsfjellet"
+area = "helleland"
+launches = ["hillFoot"]
+e = -17830
+n = 6520354
+heading = 317
+landing = { e = -18781, n = 6520881 }
+
+[[sites]]
+id = "badstuknuten"
+area = "helleland"
+launches = ["hillFoot"]
+e = -16732
+n = 6520255
+heading = 26
+landing = { e = -16681, n = 6521112 }
+
+[[sites]]
+id = "uraknuten"
+area = "helleland"
+launches = ["hillFoot"]
+e = -15058
+n = 6518896
+heading = 229
+landing = { e = -15469, n = 6519003 }
+
+[[sites]]
+id = "slettebo"
+area = "egersund"
+launches = ["meadow"]
+e = -22279
+n = 6516015
+heading = 40
+landing = { e = -22384, n = 6516171 }
+
+[[sites]]
+id = "hellelandMeadow"
+area = "helleland"
+launches = ["meadow"]
+e = -18106
+n = 6520716
+heading = 60
+landing = { e = -17677, n = 6521628 }
+
+[[sites]]
+id = "egersundDrop"
+area = "egersund"
+launches = ["planeDrop"]
+e = -22279
+n = 6516015
+heading = 230
+landing = { e = -22279, n = 6516015 }
+
+[[sites]]
+id = "vikesaa"
+area = "bjerkreim"
+launches = ["meadow"]
+e = -17185
+n = 6533574
+heading = 70
+landing = { e = -15757, n = 6534141 }

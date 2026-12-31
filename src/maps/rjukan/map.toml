@@ -1,0 +1,66 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 143700
+n = 6653700
+lat = 59.867
+lon = 8.63
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["4026_Tinn"]
+
+# Half side of the square round the centre to fetch from OpenStreetMap.
+core = 4500
+
+# Name of a cable car that only the topographic map has.
+taubane = "Krossobanen"
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[900, -1600, 1400]]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+[[sites]]
+id = "gausta"
+area = "gaustatoppen"
+launches = ["hillFoot"]
+e = 144669
+n = 6652179
+heading = 31
+landing = { e = 145037, n = 6655007 }
+
+[[sites]]
+id = "selstali"
+area = "rjukan"
+launches = ["hillFoot"]
+e = 141105
+n = 6654249
+heading = 6
+landing = { e = 142364, n = 6655057 }
+
+[[sites]]
+id = "landsethovda"
+area = "rjukan"
+launches = ["hillFoot"]
+e = 140900
+n = 6656814
+heading = 168
+landing = { e = 142364, n = 6655057 }
+
+[[sites]]
+id = "rjukanDrop"
+area = "rjukan"
+launches = ["planeDrop"]
+e = 142364
+n = 6655057
+heading = 100
+landing = { e = 142364, n = 6655057 }
+
+[[sites]]
+id = "vestfjorddalen"
+area = "rjukan"
+launches = ["meadow"]
+e = 148260
+n = 6656960
+heading = 250
+landing = { e = 148600, n = 6657600 }

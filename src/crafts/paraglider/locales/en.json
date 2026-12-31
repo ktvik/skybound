@@ -1,0 +1,19 @@
+{
+  "craft.paraglider.name": "Paraglider",
+  "craft.paraglider.about": "Soft wing steered with a brake in each hand and by leaning in the harness.",
+  "option.motor": "Engine",
+  "option.motor.none": "None",
+  "option.motor.paramotor": "Paramotor",
+  "control.brakeL": "Left brake",
+  "control.brakeR": "Right brake",
+  "control.speedbar": "Speed bar",
+  "control.trimmer": "Trimmer",
+  "control.weight": "Weight shift",
+  "control.ears": "Big ears",
+  "control.throttle": "Throttle",
+  "control.engine": "Engine",
+  "control.tuckL": "Collapse L",
+  "control.tuckR": "Collapse R",
+  "control.bStall": "B-stall",
+  "control.cRisers": "C-risers"
+}

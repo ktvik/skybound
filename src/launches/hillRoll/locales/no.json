@@ -1,0 +1,7 @@
+{
+  "launch.hillRoll.name": "Bratt bakke",
+  "option.hillHeight": "Høyde på bakken",
+  "action.releaseBrake": "Slipp bremsen",
+  "hint.roll": "Du er spent fast. Vingeløperen løfter vingen og får flyet i gang.",
+  "hint.rolling": "Trekk stikka forsiktig bakover når farten øker."
+}

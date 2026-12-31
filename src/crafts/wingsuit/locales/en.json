@@ -1,0 +1,9 @@
+{
+  "craft.wingsuit.name": "Wingsuit",
+  "craft.wingsuit.about": "Fly your own body along the mountain, then open the parachute in good time.",
+  "control.armWing": "Arms",
+  "control.legWing": "Legs",
+  "control.hips": "Hip twist",
+  "axis.dive": "dive",
+  "axis.flare": "flare"
+}

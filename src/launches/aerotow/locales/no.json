@@ -1,0 +1,11 @@
+{
+  "launch.aerotow.name": "Flyslep",
+  "option.towHeight": "Slepehøyde",
+  "action.startTow": "Start slepet",
+  "action.releaseRope": "Slipp tauet",
+  "hint.tow": "Du er spent fast. Vis tommel opp når du er klar.",
+  "hint.towing": "Hold deg bak slepeflyet. Slipp tauet når du vil.",
+  "message.released": "Tauet er sluppet. Nå flyr du fritt.",
+  "hint.levelWings": "Vingeløperen løfter vingen.",
+  "hint.takeUpSlack": "Slepeflyet strammer tauet."
+}

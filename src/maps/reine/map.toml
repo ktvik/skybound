@@ -1,0 +1,74 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 419900
+n = 7536900
+lat = 67.935
+lon = 13.09
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["1874_Moskenes"]
+
+# Half side of the square round the centre to fetch from OpenStreetMap.
+core = 3500
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[-900, -700, 1600]]
+
+# Boats in regular service. `osm`: ways of the route; `via`: a way across a lake is found; `line`: drawn by hand, from the centre.
+# Route 18-773 round the fjord as drawn in OpenStreetMap, and route 18-782 out of Moskenes towards Bodø.
+[[ferries]]
+id = "773"
+names = ["Reine", "Rostad", "Kirkefjord", "Vindstad"]
+vessel = "fastboat"
+speed = 9.5
+osm = ["176705106", "1032561801", "118588785", "1032561802", "118588819", "176705106"]
+stops = [[245, 1], [-1753, 3040], [-2847, 5902], [-3428, 2541]]
+
+[[ferries]]
+id = "782"
+names = ["Moskenes"]
+vessel = "ferry"
+scale = 0.54
+speed = 8.5
+line = [[-2080, -4090], [-1900, -4330], [-1300, -4750], [2000, -6500], [7900, -9900]]
+stops = [[-2080, -4090]]
+
+# Bus routes with a timetable (see timetable.ts): stops in order, found along the roads. `<` and `>` are where the route leaves the map.
+[[buses]]
+id = "742"
+stops = [["<", 415080, 7530960], ["Moskenes", 417941, 7533489], ["Reine", 419846, 7536821], ["Hamnøy", 421955, 7538441], [">", 423400, 7545040]]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+[[sites]]
+id = "reinebringen"
+launches = ["hillFoot"]
+e = 418871
+n = 7536093
+heading = 66
+landing = { e = 420065, n = 7536569 }
+
+[[sites]]
+id = "veinestinden"
+launches = ["hillFoot"]
+e = 417859
+n = 7537067
+heading = 127
+landing = { e = 420065, n = 7536569 }
+
+[[sites]]
+id = "reineExit"
+launches = ["cliff"]
+e = 418817
+n = 7536053
+heading = 358
+landing = { e = 420065, n = 7536569 }
+
+[[sites]]
+id = "reineDrop"
+launches = ["planeDrop"]
+e = 420065
+n = 7536569
+heading = 200
+landing = { e = 420065, n = 7536569 }

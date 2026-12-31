@@ -1,0 +1,22 @@
+{
+  "control.toggleL": "Venstre styre",
+  "control.toggleR": "Høyre styre",
+  "control.frontRisers": "Fremre risere",
+  "control.rearRisers": "Bakre risere",
+  "control.harness": "Seletøy",
+  "control.slider": "Fold slider",
+  "control.cutaway": "Kutt vekk",
+  "control.reserve": "Reserve",
+  "control.pull": "Utløs skjerm",
+  "control.body": "Kropp",
+  "axis.back": "bakover",
+  "axis.track": "track",
+  "message.deploying": "Skjermen åpner seg",
+  "message.cutaway": "Hovedskjermen er kuttet. Utløs reserven!",
+  "message.reserve": "Reserven er ute. Gjør klar til landing.",
+  "message.relay": "Skjermen legges ut på nytt.",
+  "message.cutReserve": "Hovedskjermen er kuttet. Reserven åpner seg!",
+  "control.steer": "Styr",
+  "axis.faster": "fortere",
+  "axis.slower": "brems"
+}

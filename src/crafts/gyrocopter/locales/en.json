@@ -1,0 +1,7 @@
+{
+  "craft.gyrocopter.name": "Gyrocopter",
+  "craft.gyrocopter.about": "Closed two-seat autogyro with 100 horsepower. The rotor has no engine: the airflow keeps it turning, and it carries you. Cruises at around 160 km/h, yet can fly very slowly and descend steeply.",
+  "hud.rotor": "Rotor",
+  "action.preRotate": "Spin up rotor",
+  "hint.preRotate": "Hold until the rotor turns 200 times a minute."
+}

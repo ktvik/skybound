@@ -1,0 +1,11 @@
+{
+  "launch.aerotow.name": "Aerotow",
+  "option.towHeight": "Tow height",
+  "action.startTow": "Start tow",
+  "action.releaseRope": "Release rope",
+  "hint.tow": "You are strapped in. Give the thumbs up when ready.",
+  "hint.towing": "Stay behind the tow plane. Release whenever you like.",
+  "message.released": "Rope released. You are flying free.",
+  "hint.levelWings": "The wing runner lifts the wing.",
+  "hint.takeUpSlack": "The tug takes up the slack in the rope."
+}

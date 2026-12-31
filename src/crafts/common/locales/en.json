@@ -1,0 +1,22 @@
+{
+  "control.toggleL": "Left toggle",
+  "control.toggleR": "Right toggle",
+  "control.frontRisers": "Front risers",
+  "control.rearRisers": "Rear risers",
+  "control.harness": "Harness lean",
+  "control.slider": "Collapse slider",
+  "control.cutaway": "Cut away",
+  "control.reserve": "Reserve",
+  "control.pull": "Open parachute",
+  "control.body": "Body",
+  "axis.back": "back",
+  "axis.track": "track",
+  "message.deploying": "Parachute deploying",
+  "message.cutaway": "Main parachute gone. Pull the reserve!",
+  "message.reserve": "Reserve out. Prepare to land.",
+  "message.relay": "Laying the wing out again.",
+  "message.cutReserve": "Main cut away. Reserve opening!",
+  "control.steer": "Steer",
+  "axis.faster": "faster",
+  "axis.slower": "brake"
+}

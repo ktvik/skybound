@@ -1,0 +1,13 @@
+{
+  "craft.sailplane.name": "Sailplane",
+  "craft.sailplane.about": "Fifteen metres of fibreglass that glides forty metres for each metre down.",
+  "control.airbrake": "Airbrake",
+  "control.flaps": "Flaps",
+  "control.trim": "Trim",
+  "control.stick": "Stick",
+  "control.rudder": "Rudder",
+  "control.gearUp": "Gear up",
+  "control.wheelBrake": "Wheel brake",
+  "axis.noseDown": "nose down",
+  "axis.noseUp": "nose up"
+}

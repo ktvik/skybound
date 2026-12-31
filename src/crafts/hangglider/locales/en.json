@@ -1,0 +1,11 @@
+{
+  "craft.hangglider.name": "Hang glider",
+  "craft.hangglider.about": "Rigid delta wing. You hang beneath it and steer by moving your body.",
+  "control.bar": "Control bar",
+  "control.vg": "VG cord",
+  "control.legsOut": "Legs out",
+  "control.drogue": "Drogue",
+  "control.flare": "Flare",
+  "axis.pushOut": "push out",
+  "axis.pullIn": "pull in"
+}

@@ -1,0 +1,14 @@
+{
+  "kind.fair": "Pent og klart",
+  "kind.cumulus": "Haugskyer",
+  "kind.stratus": "Lavt tåkedekke",
+  "kind.overcast": "Overskyet",
+  "kind.rain": "Regnvær",
+  "kind.showers": "Byger",
+  "kind.thunder": "Tordenbyger",
+  "kind.custom": "Egne valg",
+  "weather.rain": "Det begynner å regne.",
+  "weather.snow": "Det begynner å snø.",
+  "weather.dry": "Nedbøren gir seg.",
+  "weather.thunder": "Torden, omtrent {km} km unna. Hold god avstand til skyen."
+}

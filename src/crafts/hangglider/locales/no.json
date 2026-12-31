@@ -1,0 +1,11 @@
+{
+  "craft.hangglider.name": "Hangglider",
+  "craft.hangglider.about": "Stiv deltavinge. Du henger under og styrer ved å flytte kroppen.",
+  "control.bar": "Styrebøyle",
+  "control.vg": "VG-snor",
+  "control.legsOut": "Bein ut",
+  "control.drogue": "Bremseskjerm",
+  "control.flare": "Flat ut",
+  "axis.pushOut": "skyv ut",
+  "axis.pullIn": "trekk inn"
+}

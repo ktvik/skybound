@@ -1,0 +1,85 @@
+{
+ "e": 143700,
+ "n": 6653700,
+ "side": 16384,
+ "lat": 59.867,
+ "lon": 8.63,
+ "north": 5.515,
+ "sites": [
+  {
+   "id": "gausta",
+   "area": "gaustatoppen",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 969,
+   "n": -1521,
+   "heading": 31,
+   "landing": {
+    "e": 1337,
+    "n": 1307
+   },
+   "y": 1870.0
+  },
+  {
+   "id": "selstali",
+   "area": "rjukan",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2595,
+   "n": 549,
+   "heading": 6,
+   "landing": {
+    "e": -1336,
+    "n": 1357
+   },
+   "y": 904.6
+  },
+  {
+   "id": "landsethovda",
+   "area": "rjukan",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2800,
+   "n": 3114,
+   "heading": 168,
+   "landing": {
+    "e": -1336,
+    "n": 1357
+   },
+   "y": 1135.6
+  },
+  {
+   "id": "rjukanDrop",
+   "area": "rjukan",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": -1336,
+   "n": 1357,
+   "heading": 100,
+   "landing": {
+    "e": -1336,
+    "n": 1357
+   },
+   "y": 284.9
+  },
+  {
+   "id": "vestfjorddalen",
+   "area": "rjukan",
+   "launches": [
+    "meadow"
+   ],
+   "e": 4560,
+   "n": 3260,
+   "heading": 250,
+   "landing": {
+    "e": 4900,
+    "n": 3900
+   },
+   "y": 229.5
+  }
+ ]
+}

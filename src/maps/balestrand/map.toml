@@ -1,0 +1,135 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 51500
+n = 6811500
+lat = 61.19
+lon = 6.64
+
+# Detailed area, the cell of the ground the game gets, and the cell of the raw scan, m. The last two must be 4 to 1; these are 16384, 8 and 2 if left out.
+side = 24576
+cell = 12
+fine = 3
+
+# How steeply the sea bed falls.
+shelf = 0.55
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["4640_Sogndal", "4639_Vik", "4638_Hoyanger"]
+
+# Squares to fetch from OpenStreetMap: east, north, half side.
+osm = [
+  [46300, 6815600, 1500],
+  [49000, 6815300, 1500],
+  [51200, 6811200, 1500],
+  [60500, 6811300, 1800],
+  [47000, 6801800, 2000],
+  [51800, 6801800, 2500],
+]
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[-5700, 3600, 1800], [8600, -400, 1500], [-4600, -9700, 1500]]
+
+# Small marinas the maps miss: east and north from the centre, length.
+marinas = [[-5259, 4135, 36], [8218, -682, 30], [-440, -480, 20], [-4737, -9588, 26]]
+
+# Boats in regular service. `osm`: ways of the route; `via`: a way across a lake is found; `line`: drawn by hand, from the centre.
+[[ferries]]
+id = "1046"
+names = ["Vangsnes", "Hella", "Dragsvik"]
+vessel = "ferry"
+scale = 0.6
+speed = 6.5
+line = [[-440, -429], [-560, 60], [-1020, 900], [-1640, 2300], [-2080, 3150], [-2118, 3418], [-2240, 3270], [-2650, 3500], [-3250, 4060], [-3560, 4360], [-3651, 4422]]
+stops = [[-440, -429], [-2118, 3418], [-3651, 4422]]
+
+[[ferries]]
+vessel = "fastboat"
+scale = 1.3
+speed = 12
+months = [5, 6, 7, 8, 9]
+osm = ["69953399"]
+ends = true
+
+[[ferries]]
+id = "890"
+names = ["Vik", "Balestrand", "Leikanger"]
+vessel = "fastboat"
+scale = 1.8
+speed = 15
+line = [[-4737, -9588], [-4600, -9100], [-3900, -6500], [-3600, -2500], [-4300, 1600], [-5050, 3750], [-5259, 4135], [-4950, 3700], [-3700, 2300], [-1700, 1700], [900, 1000], [4300, 200], [7300, -300], [8218, -682]]
+stops = [[-4737, -9588], [-5259, 4135], [8218, -682]]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+[[sites]]
+id = "bruhjell"
+area = "balestrand"
+launches = ["hillFoot"]
+e = 43689
+n = 6812034
+heading = 83
+landing = { e = 45554, n = 6814623 }
+
+[[sites]]
+id = "raudmelen"
+area = "balestrand"
+launches = ["hillFoot"]
+e = 43119
+n = 6814373
+heading = 24
+landing = { e = 45665, n = 6815340 }
+
+[[sites]]
+id = "balestrandDrop"
+area = "balestrand"
+launches = ["planeDrop"]
+e = 45665
+n = 6815340
+heading = 250
+landing = { e = 45665, n = 6815340 }
+
+[[sites]]
+id = "smorkletten"
+area = "leikanger"
+launches = ["hillFoot"]
+e = 59293
+n = 6813468
+heading = 160
+landing = { e = 59684, n = 6810996 }
+
+[[sites]]
+id = "maelen"
+area = "leikanger"
+launches = ["hillFoot"]
+e = 54777
+n = 6814718
+heading = 213
+landing = { e = 59684, n = 6810996 }
+
+[[sites]]
+id = "vikSide"
+area = "vik"
+launches = ["hillFoot"]
+e = 49252
+n = 6804662
+heading = 307
+landing = { e = 46460, n = 6801513 }
+
+[[sites]]
+id = "vikDrop"
+area = "vik"
+launches = ["planeDrop"]
+e = 46460
+n = 6801513
+heading = 200
+landing = { e = 46460, n = 6801513 }
+
+[[sites]]
+id = "vikMeadow"
+area = "vik"
+launches = ["meadow"]
+e = 46460
+n = 6801513
+heading = 20
+landing = { e = 46343, n = 6800541 }

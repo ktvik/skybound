@@ -1,0 +1,109 @@
+{
+ "e": 33500,
+ "n": 6753000,
+ "side": 16384,
+ "lat": 60.637,
+ "lon": 6.45,
+ "north": 7.465,
+ "sites": [
+  {
+   "id": "hangurEast",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2597,
+   "n": 851,
+   "heading": 118,
+   "landing": {
+    "e": -2759.4,
+    "n": -944.3
+   },
+   "y": 786.3
+  },
+  {
+   "id": "hangurSouth",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2809,
+   "n": 362,
+   "heading": 160,
+   "landing": {
+    "e": -2759.4,
+    "n": -944.3
+   },
+   "y": 649.0
+  },
+  {
+   "id": "rokne",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -541,
+   "n": -2948,
+   "heading": 327,
+   "landing": {
+    "e": -2238.3,
+    "n": -1789.6
+   },
+   "y": 531.8
+  },
+  {
+   "id": "bomoen",
+   "launches": [
+    "runway",
+    "aerotow"
+   ],
+   "e": 2911,
+   "n": -389,
+   "heading": 265.7,
+   "strip": {
+    "length": 1000,
+    "width": 35
+   },
+   "y": 103.6
+  },
+  {
+   "id": "bomoenDrop",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": 2280,
+   "n": -440,
+   "heading": 265,
+   "landing": {
+    "e": 2280,
+    "n": -440
+   },
+   "y": 99.0
+  },
+  {
+   "id": "vangenDrop",
+   "launches": [
+    "planeDrop"
+   ],
+   "heading": 300,
+   "landing": {
+    "e": -2759.4,
+    "n": -944.3
+   },
+   "e": -2759.4,
+   "n": -944.3,
+   "y": 50.2
+  },
+  {
+   "id": "prestegardslandet",
+   "launches": [
+    "meadow"
+   ],
+   "heading": 265,
+   "landing": {
+    "e": -100,
+    "n": 500
+   },
+   "e": -2251.1,
+   "n": -1019.3,
+   "y": 50.1
+  }
+ ]
+}

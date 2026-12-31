@@ -1,0 +1,176 @@
+{
+ "e": 76500,
+ "n": 6813000,
+ "side": 30720,
+ "lat": 61.22,
+ "lon": 7.1,
+ "north": 6.935,
+ "sites": [
+  {
+   "id": "aaberget",
+   "area": "sogndal",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -471,
+   "n": 2368,
+   "heading": 180,
+   "landing": {
+    "e": -660,
+    "n": 1329
+   },
+   "y": 419.2
+  },
+  {
+   "id": "speiderhytta",
+   "area": "sogndal",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -5911,
+   "n": 5633,
+   "heading": 120,
+   "landing": {
+    "e": -3003,
+    "n": 3450
+   },
+   "y": 755.1
+  },
+  {
+   "id": "haukaasen",
+   "area": "sogndal",
+   "launches": [
+    "runway",
+    "aerotow"
+   ],
+   "e": 1367,
+   "n": -7235,
+   "heading": 239.3,
+   "strip": {
+    "length": 1079,
+    "width": 30
+   },
+   "y": 497.8
+  },
+  {
+   "id": "sogndalDrop",
+   "area": "sogndal",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": -1110,
+   "n": 1305,
+   "heading": 200,
+   "landing": {
+    "e": -1110,
+    "n": 1305
+   },
+   "y": 55.7
+  },
+  {
+   "id": "hodlekve",
+   "area": "hodlekve",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -6242,
+   "n": 9725,
+   "heading": 149,
+   "landing": {
+    "e": -4911,
+    "n": 8430
+   },
+   "y": 901.4
+  },
+  {
+   "id": "tylderingen",
+   "area": "hodlekve",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2774,
+   "n": 8381,
+   "heading": 290,
+   "landing": {
+    "e": -4341,
+    "n": 7167
+   },
+   "y": 1088.2
+  },
+  {
+   "id": "storehaugen",
+   "area": "kaupanger",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 810,
+   "n": -4467,
+   "heading": 336,
+   "landing": {
+    "e": 912,
+    "n": -1269
+   },
+   "y": 1161.7
+  },
+  {
+   "id": "dueskard",
+   "area": "kaupanger",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -4431,
+   "n": -7446,
+   "heading": 162,
+   "landing": {
+    "e": -6603,
+    "n": -6093
+   },
+   "y": 971.6
+  },
+  {
+   "id": "kaupangerDrop",
+   "area": "kaupanger",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": 6123,
+   "n": -3924,
+   "heading": 180,
+   "landing": {
+    "e": 6123,
+    "n": -3924
+   },
+   "y": 138.1
+  },
+  {
+   "id": "kaupangerMeadow",
+   "area": "kaupanger",
+   "launches": [
+    "meadow"
+   ],
+   "e": 6123,
+   "n": -3924,
+   "heading": 30,
+   "landing": {
+    "e": 6318,
+    "n": -3735
+   },
+   "y": 138.1
+  },
+  {
+   "id": "molden",
+   "area": "lustrafjorden",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 13204,
+   "n": 12178,
+   "heading": 150,
+   "landing": {
+    "e": 12447,
+    "n": 7500
+   },
+   "y": 1079.7
+  }
+ ]
+}

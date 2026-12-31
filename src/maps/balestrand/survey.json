@@ -1,0 +1,130 @@
+{
+ "e": 51500,
+ "n": 6811500,
+ "side": 24576,
+ "lat": 61.19,
+ "lon": 6.64,
+ "north": 7.338,
+ "sites": [
+  {
+   "id": "bruhjell",
+   "area": "balestrand",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -7811,
+   "n": 534,
+   "heading": 83,
+   "landing": {
+    "e": -5946,
+    "n": 3123
+   },
+   "y": 702.6
+  },
+  {
+   "id": "raudmelen",
+   "area": "balestrand",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -8381,
+   "n": 2873,
+   "heading": 24,
+   "landing": {
+    "e": -5835,
+    "n": 3840
+   },
+   "y": 966.6
+  },
+  {
+   "id": "balestrandDrop",
+   "area": "balestrand",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": -5835,
+   "n": 3840,
+   "heading": 250,
+   "landing": {
+    "e": -5835,
+    "n": 3840
+   },
+   "y": 73.0
+  },
+  {
+   "id": "smorkletten",
+   "area": "leikanger",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 7793,
+   "n": 1968,
+   "heading": 160,
+   "landing": {
+    "e": 8184,
+    "n": -504
+   },
+   "y": 721.0
+  },
+  {
+   "id": "maelen",
+   "area": "leikanger",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 3277,
+   "n": 3218,
+   "heading": 213,
+   "landing": {
+    "e": 8184,
+    "n": -504
+   },
+   "y": 918.2
+  },
+  {
+   "id": "vikSide",
+   "area": "vik",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2248,
+   "n": -6838,
+   "heading": 307,
+   "landing": {
+    "e": -5040,
+    "n": -9987
+   },
+   "y": 665.9
+  },
+  {
+   "id": "vikDrop",
+   "area": "vik",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": -5040,
+   "n": -9987,
+   "heading": 200,
+   "landing": {
+    "e": -5040,
+    "n": -9987
+   },
+   "y": 9.1
+  },
+  {
+   "id": "vikMeadow",
+   "area": "vik",
+   "launches": [
+    "meadow"
+   ],
+   "e": -5040,
+   "n": -9987,
+   "heading": 20,
+   "landing": {
+    "e": -5157,
+    "n": -10959
+   },
+   "y": 9.1
+  }
+ ]
+}

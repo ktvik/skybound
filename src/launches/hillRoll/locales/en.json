@@ -1,0 +1,7 @@
+{
+  "launch.hillRoll.name": "Steep hill",
+  "option.hillHeight": "Hill height",
+  "action.releaseBrake": "Release brake",
+  "hint.roll": "You are strapped in. The wing runner lifts the wing and gets you rolling.",
+  "hint.rolling": "Ease the stick back as speed builds."
+}

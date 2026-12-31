@@ -1,0 +1,174 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 76500
+n = 6813000
+lat = 61.22
+lon = 7.1
+
+# Detailed area, the cell of the ground the game gets, and the cell of the raw scan, m. The last two must be 4 to 1; these are 16384, 8 and 2 if left out.
+side = 30720
+cell = 12
+fine = 3
+
+# How steeply the sea bed falls.
+shelf = 0.55
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["4640_Sogndal", "4643_Ardal", "4642_Lerdal", "4644_Luster", "4639_Vik"]
+
+# Squares to fetch from OpenStreetMap: east, north, half side.
+osm = [
+  [76500, 6813400, 2500],
+  [83200, 6808200, 1500],
+  [77500, 6805600, 1200],
+  [72000, 6821500, 3000],
+  [85300, 6820900, 1000],
+  [89500, 6820400, 1000],
+  [89200, 6804000, 1600],
+  [71500, 6806500, 2000],
+  [65800, 6809500, 1500],
+]
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[-100, 900, 1800], [-5400, 8700, 1800], [1000, -7400, 1500]]
+
+# Small marinas the maps miss: east and north from the centre, length.
+marinas = [[273, 974, 40], [7350, -5150, 24], [8850, 7950, 20], [12150, 7300, 14]]
+
+# Boats in regular service. `osm`: ways of the route; `via`: a way across a lake is found; `line`: drawn by hand, from the centre.
+# Car ferries over the fjord, the summer ferry to Gudvangen, and the express boat from Bergen.
+[[ferries]]
+id = "1044"
+names = ["Fodnes", "Mannheller"]
+vessel = "ferry"
+scale = 0.54
+speed = 7
+osm = ["5081186"]
+ends = true
+
+[[ferries]]
+vessel = "ferry"
+scale = 0.2
+speed = 5
+osm = ["27440074"]
+ends = true
+
+[[ferries]]
+vessel = "ferry"
+scale = 0.36
+speed = 7.5
+months = [5, 6, 7, 8, 9]
+osm = ["61330047"]
+ends = true
+
+[[ferries]]
+id = "890"
+names = ["Sogndal"]
+vessel = "fastboat"
+scale = 1.8
+speed = 15
+osm = ["367610230"]
+ends = true
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+# Registered take-offs from flightlog.org, by way of OpenStreetMap; Molden and Storehaugen are well-known hikes.
+[[sites]]
+id = "aaberget"
+area = "sogndal"
+launches = ["hillFoot"]
+e = 76029
+n = 6815368
+heading = 180
+landing = { e = 75840, n = 6814329 }
+
+[[sites]]
+id = "speiderhytta"
+area = "sogndal"
+launches = ["hillFoot"]
+e = 70589
+n = 6818633
+heading = 120
+landing = { e = 73497, n = 6816450 }
+
+[[sites]]
+id = "haukaasen"
+area = "sogndal"
+launches = ["runway", "aerotow"]
+e = 77867
+n = 6805765
+heading = 239.3
+strip = { length = 1079, width = 30 }
+
+[[sites]]
+id = "sogndalDrop"
+area = "sogndal"
+launches = ["planeDrop"]
+e = 75390
+n = 6814305
+heading = 200
+landing = { e = 75390, n = 6814305 }
+
+[[sites]]
+id = "hodlekve"
+area = "hodlekve"
+launches = ["hillFoot"]
+e = 70258
+n = 6822725
+heading = 149
+landing = { e = 71589, n = 6821430 }
+
+[[sites]]
+id = "tylderingen"
+area = "hodlekve"
+launches = ["hillFoot"]
+e = 73726
+n = 6821381
+heading = 290
+landing = { e = 72159, n = 6820167 }
+
+[[sites]]
+id = "storehaugen"
+area = "kaupanger"
+launches = ["hillFoot"]
+e = 77310
+n = 6808533
+heading = 336
+landing = { e = 77412, n = 6811731 }
+
+[[sites]]
+id = "dueskard"
+area = "kaupanger"
+launches = ["hillFoot"]
+e = 72069
+n = 6805554
+heading = 162
+landing = { e = 69897, n = 6806907 }
+
+[[sites]]
+id = "kaupangerDrop"
+area = "kaupanger"
+launches = ["planeDrop"]
+e = 82623
+n = 6809076
+heading = 180
+landing = { e = 82623, n = 6809076 }
+
+[[sites]]
+id = "kaupangerMeadow"
+area = "kaupanger"
+launches = ["meadow"]
+e = 82623
+n = 6809076
+heading = 30
+landing = { e = 82818, n = 6809265 }
+
+[[sites]]
+id = "molden"
+area = "lustrafjorden"
+launches = ["hillFoot"]
+e = 89704
+n = 6825178
+heading = 150
+landing = { e = 88947, n = 6820500 }

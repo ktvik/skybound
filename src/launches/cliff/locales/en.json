@@ -1,0 +1,6 @@
+{
+  "launch.cliff.name": "BASE jump",
+  "option.cliffHeight": "Cliff height",
+  "action.jump": "Jump",
+  "hint.cliff": "You stand on the edge. Jump clear of the wall."
+}

@@ -1,0 +1,17 @@
+{
+  "craft.balloon.name": "Ballong",
+  "craft.balloon.about": "Varmluftsballong med kurv. Du styrer bare opp og ned. Vinden dreier med høyden, så let etter laget som tar deg dit du vil.",
+  "control.burner": "Brenner",
+  "control.vent": "Slipp ut",
+  "control.turnVent": "Drei",
+  "hud.envelope": "Luft",
+  "option.motor.electric": "El-propell",
+  "option.company": "Med i kurven",
+  "option.company.jumper": "Fallskjermhopper",
+  "option.company.none": "Bare pilot",
+  "control.toPassenger": "Bytt til passasjer",
+  "control.toPilot": "Bytt til pilot",
+  "hint.climbOut": "Passasjeren klatrer opp på kanten. Piloten holder høyden.",
+  "hint.leaveBasket": "Hopp når du vil. Det er ingen fartsvind de første sekundene.",
+  "hint.lowJump": "Her er det lavt. Hopper du nå, må skjermen ut med en gang."
+}

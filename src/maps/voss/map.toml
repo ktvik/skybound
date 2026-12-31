@@ -1,0 +1,93 @@
+# What to fetch and build for this map: see tools/maps. Positions are EUREF89 / UTM 33N unless told otherwise.
+
+# Centre of the map.
+e = 33500
+n = 6753000
+lat = 60.637
+lon = 6.45
+
+# Municipalities to fetch the topographic map of (number_Name, as in the file names of Kartverket).
+n50 = ["4621_Voss"]
+
+# Half side of the square round the centre to fetch from OpenStreetMap.
+core = 3000
+
+# Small marinas the maps miss: east and north from the centre, length.
+marinas = [[-2480, -1080, 46], [-3600, -760, 30]]
+
+# Squares with finer ground: east and north from the centre, side.
+patches = [[-2650, 800, 1600]]
+
+# Bus routes with a timetable (see timetable.ts): stops in order, found along the roads. `<` and `>` are where the route leaves the map.
+[[buses]]
+id = "950"
+stops = [["Voss stasjon", 31034, 6752177], ["Skulestadmo", 32680, 6754810], ["Æn", 33253, 6756099], [">", 36290, 6761140]]
+
+# Station tracks trains stand on besides the main line: ways of OpenStreetMap, and the number of the track.
+[[sidings]]
+station = "Voss"
+track = "2"
+osm = ["1352143890", "170064346"]
+[[sidings]]
+station = "Voss"
+track = "3"
+osm = ["1352143889", "216495426", "1352143888", "1352143887"]
+
+# Take-offs. `heading` is the true course away from the start, `launches` the ways to leave (folders of src/launches),
+# `area` the place it is listed under when the map has several. Positions may be lat and lon.
+# Bømoen: 1000 m runway, taking off to the west.
+[[sites]]
+id = "hangurEast"
+launches = ["hillFoot"]
+e = 30903
+n = 6753851
+heading = 118
+landing = { lat = 60.6275712, lon = 6.4072361 }
+
+[[sites]]
+id = "hangurSouth"
+launches = ["hillFoot"]
+e = 30691
+n = 6753362
+heading = 160
+landing = { lat = 60.6275712, lon = 6.4072361 }
+
+[[sites]]
+id = "rokne"
+launches = ["hillFoot"]
+e = 32959
+n = 6750052
+heading = 327
+landing = { lat = 60.6206757, lon = 6.4186613 }
+
+[[sites]]
+id = "bomoen"
+launches = ["runway", "aerotow"]
+e = 36411
+n = 6752611
+heading = 265.7
+strip = { length = 1000, width = 35 }
+
+[[sites]]
+id = "bomoenDrop"
+launches = ["planeDrop"]
+e = 35780
+n = 6752560
+heading = 265
+landing = { e = 35780, n = 6752560 }
+
+[[sites]]
+id = "vangenDrop"
+launches = ["planeDrop"]
+lat = 60.6275712
+lon = 6.4072361
+heading = 300
+landing = { lat = 60.6275712, lon = 6.4072361 }
+
+[[sites]]
+id = "prestegardslandet"
+launches = ["meadow"]
+lat = 60.6275
+lon = 6.4166
+heading = 265
+landing = { e = 33400, n = 6753500 }

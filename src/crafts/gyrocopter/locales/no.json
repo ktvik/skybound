@@ -1,0 +1,7 @@
+{
+  "craft.gyrocopter.name": "Gyrokopter",
+  "craft.gyrocopter.about": "Lukket autogiro med to seter etter hverandre og 100 hestekrefter. Rotoren har ingen motor: fartsvinden holder den i gang, og den bærer deg. Marsjfart rundt 160 km/t, men kan også fly svært sakte og dale bratt.",
+  "hud.rotor": "Rotor",
+  "action.preRotate": "Rotér opp",
+  "hint.preRotate": "Hold inne til rotoren går 200 omdreininger i minuttet."
+}

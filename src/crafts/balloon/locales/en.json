@@ -1,0 +1,17 @@
+{
+  "craft.balloon.name": "Balloon",
+  "craft.balloon.about": "Hot-air balloon with a basket. You only control up and down. The wind turns with height, so look for the layer that takes you where you want.",
+  "control.burner": "Burner",
+  "control.vent": "Vent",
+  "control.turnVent": "Turn",
+  "hud.envelope": "Air",
+  "option.motor.electric": "Electric propeller",
+  "option.company": "On board",
+  "option.company.jumper": "Skydiver",
+  "option.company.none": "Pilot only",
+  "control.toPassenger": "Be the passenger",
+  "control.toPilot": "Be the pilot",
+  "hint.climbOut": "The passenger climbs onto the rim. The pilot holds the height.",
+  "hint.leaveBasket": "Jump whenever you like. There is no airflow for the first few seconds.",
+  "hint.lowJump": "This is low. If you jump now, open at once."
+}

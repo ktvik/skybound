@@ -1,0 +1,66 @@
+{
+ "e": 419900,
+ "n": 7536900,
+ "side": 16384,
+ "lat": 67.935,
+ "lon": 13.09,
+ "north": 1.77,
+ "sites": [
+  {
+   "id": "reinebringen",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -1029,
+   "n": -807,
+   "heading": 66,
+   "landing": {
+    "e": 165,
+    "n": -331
+   },
+   "y": 551.3
+  },
+  {
+   "id": "veinestinden",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2041,
+   "n": 167,
+   "heading": 127,
+   "landing": {
+    "e": 165,
+    "n": -331
+   },
+   "y": 702.6
+  },
+  {
+   "id": "reineExit",
+   "launches": [
+    "cliff"
+   ],
+   "e": -1083,
+   "n": -847,
+   "heading": 358,
+   "landing": {
+    "e": 165,
+    "n": -331
+   },
+   "y": 561.2
+  },
+  {
+   "id": "reineDrop",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": 165,
+   "n": -331,
+   "heading": 200,
+   "landing": {
+    "e": 165,
+    "n": -331
+   },
+   "y": 4.8
+  }
+ ]
+}

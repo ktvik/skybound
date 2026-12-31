@@ -1,0 +1,355 @@
+{
+ "e": -12100,
+ "n": 6525000,
+ "side": 30720,
+ "lat": 58.585,
+ "lon": 6.21,
+ "north": 7.518,
+ "sites": [
+  {
+   "id": "hegelstad",
+   "area": "bjerkreim",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 1428,
+   "n": 10336,
+   "heading": 272,
+   "landing": {
+    "e": 1137,
+    "n": 10857
+   },
+   "y": 422.6
+  },
+  {
+   "id": "koldal",
+   "area": "koldal",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -6675,
+   "n": -13657,
+   "heading": 234,
+   "landing": {
+    "e": -6396,
+    "n": -13845
+   },
+   "y": 253.3
+  },
+  {
+   "id": "koldalSouth",
+   "area": "koldal",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -5935,
+   "n": -14156,
+   "heading": 149,
+   "landing": {
+    "e": -5805,
+    "n": -14499
+   },
+   "y": 219.9
+  },
+  {
+   "id": "traelafjellet",
+   "area": "orsdalsvatnet",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 6339,
+   "n": 7040,
+   "heading": 307,
+   "landing": {
+    "e": 3651,
+    "n": 6120
+   },
+   "y": 668.9
+  },
+  {
+   "id": "aasmundstad",
+   "area": "orsdalsvatnet",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 2262,
+   "n": 7568,
+   "heading": 174,
+   "landing": {
+    "e": 3651,
+    "n": 6120
+   },
+   "y": 550.6
+  },
+  {
+   "id": "midtklatten",
+   "area": "orsdalsvatnet",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 9678,
+   "n": 8534,
+   "heading": 324,
+   "landing": {
+    "e": 12387,
+    "n": 10527
+   },
+   "y": 759.7
+  },
+  {
+   "id": "stigen",
+   "area": "orsdalsvatnet",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 10470,
+   "n": 10610,
+   "heading": 118,
+   "landing": {
+    "e": 12387,
+    "n": 10527
+   },
+   "y": 597.7
+  },
+  {
+   "id": "stavtjorn",
+   "area": "stavtjorn",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": 11284,
+   "n": 13682,
+   "heading": 39,
+   "landing": {
+    "e": 12600,
+    "n": 13902
+   },
+   "y": 798.2
+  },
+  {
+   "id": "ege",
+   "area": "egersund",
+   "launches": [
+    "runway"
+   ],
+   "e": -13287,
+   "n": -3942,
+   "heading": 237.4,
+   "strip": {
+    "length": 450,
+    "width": 10
+   },
+   "y": 134.9
+  },
+  {
+   "id": "tengesdal",
+   "area": "bjerkreim",
+   "launches": [
+    "runway"
+   ],
+   "e": -8717,
+   "n": -2261,
+   "heading": 250,
+   "strip": {
+    "length": 500,
+    "width": 10
+   },
+   "y": 30.2
+  },
+  {
+   "id": "vardberg",
+   "area": "egersund",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -12672,
+   "n": -11302,
+   "heading": 287,
+   "landing": {
+    "e": -12417,
+    "n": -11424
+   },
+   "y": 118.9
+  },
+  {
+   "id": "strandaasen",
+   "area": "egersund",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -11433,
+   "n": -13085,
+   "heading": 293,
+   "landing": {
+    "e": -11955,
+    "n": -13266
+   },
+   "y": 99.8
+  },
+  {
+   "id": "kompaasen",
+   "area": "egersund",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -13844,
+   "n": -13200,
+   "heading": 100,
+   "landing": {
+    "e": -13521,
+    "n": -13632
+   },
+   "y": 91.9
+  },
+  {
+   "id": "nokkaasen",
+   "area": "egersund",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -8987,
+   "n": -7851,
+   "heading": 142,
+   "landing": {
+    "e": -8349,
+    "n": -8304
+   },
+   "y": 214.2
+  },
+  {
+   "id": "sandfjellet",
+   "area": "egersund",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -8402,
+   "n": -9165,
+   "heading": 336,
+   "landing": {
+    "e": -8349,
+    "n": -8304
+   },
+   "y": 180.2
+  },
+  {
+   "id": "kjertaasen",
+   "area": "helleland",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -6252,
+   "n": -3269,
+   "heading": 287,
+   "landing": {
+    "e": -6681,
+    "n": -4119
+   },
+   "y": 246.9
+  },
+  {
+   "id": "middagsfjellet",
+   "area": "helleland",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -5730,
+   "n": -4646,
+   "heading": 317,
+   "landing": {
+    "e": -6681,
+    "n": -4119
+   },
+   "y": 246.4
+  },
+  {
+   "id": "badstuknuten",
+   "area": "helleland",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -4632,
+   "n": -4745,
+   "heading": 26,
+   "landing": {
+    "e": -4581,
+    "n": -3888
+   },
+   "y": 337.0
+  },
+  {
+   "id": "uraknuten",
+   "area": "helleland",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -2958,
+   "n": -6104,
+   "heading": 229,
+   "landing": {
+    "e": -3369,
+    "n": -5997
+   },
+   "y": 344.1
+  },
+  {
+   "id": "slettebo",
+   "area": "egersund",
+   "launches": [
+    "meadow"
+   ],
+   "e": -10179,
+   "n": -8985,
+   "heading": 40,
+   "landing": {
+    "e": -10284,
+    "n": -8829
+   },
+   "y": 15.5
+  },
+  {
+   "id": "hellelandMeadow",
+   "area": "helleland",
+   "launches": [
+    "meadow"
+   ],
+   "e": -6006,
+   "n": -4284,
+   "heading": 60,
+   "landing": {
+    "e": -5577,
+    "n": -3372
+   },
+   "y": 83.0
+  },
+  {
+   "id": "egersundDrop",
+   "area": "egersund",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": -10179,
+   "n": -8985,
+   "heading": 230,
+   "landing": {
+    "e": -10179,
+    "n": -8985
+   },
+   "y": 15.5
+  },
+  {
+   "id": "vikesaa",
+   "area": "bjerkreim",
+   "launches": [
+    "meadow"
+   ],
+   "e": -5085,
+   "n": 8574,
+   "heading": 70,
+   "landing": {
+    "e": -3657,
+    "n": 9141
+   },
+   "y": 77.4
+  }
+ ]
+}

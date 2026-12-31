@@ -1,0 +1,66 @@
+{
+ "e": 71600,
+ "n": 6887600,
+ "side": 16384,
+ "lat": 61.875,
+ "lon": 6.84,
+ "north": 7.208,
+ "sites": [
+  {
+   "id": "hovenStart",
+   "launches": [
+    "hillFoot"
+   ],
+   "e": -65,
+   "n": 733,
+   "heading": 165,
+   "landing": {
+    "e": 780,
+    "n": -1114
+   },
+   "y": 982.4
+  },
+  {
+   "id": "hovenExit",
+   "launches": [
+    "cliff"
+   ],
+   "e": -178,
+   "n": 772,
+   "heading": 188,
+   "landing": {
+    "e": 780,
+    "n": -1114
+   },
+   "y": 1001.0
+  },
+  {
+   "id": "loenDrop",
+   "launches": [
+    "planeDrop"
+   ],
+   "e": 780,
+   "n": -1114,
+   "heading": 300,
+   "landing": {
+    "e": 780,
+    "n": -1114
+   },
+   "y": 4.2
+  },
+  {
+   "id": "lodalen",
+   "launches": [
+    "meadow"
+   ],
+   "e": 780,
+   "n": -1114,
+   "heading": 300,
+   "landing": {
+    "e": 1068,
+    "n": -944
+   },
+   "y": 4.2
+  }
+ ]
+}

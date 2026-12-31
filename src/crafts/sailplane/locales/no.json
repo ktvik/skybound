@@ -1,0 +1,13 @@
+{
+  "craft.sailplane.name": "Seilfly",
+  "craft.sailplane.about": "Femten meter glassfiber som glir førti meter for hver meter ned.",
+  "control.airbrake": "Luftbrems",
+  "control.flaps": "Flaps",
+  "control.trim": "Trim",
+  "control.stick": "Stikke",
+  "control.rudder": "Sideror",
+  "control.gearUp": "Hjul inn",
+  "control.wheelBrake": "Hjulbrems",
+  "axis.noseDown": "nese ned",
+  "axis.noseUp": "nese opp"
+}

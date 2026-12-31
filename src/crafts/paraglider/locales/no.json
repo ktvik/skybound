@@ -1,0 +1,19 @@
+{
+  "craft.paraglider.name": "Paraglider",
+  "craft.paraglider.about": "Myk vinge du styrer med en brems i hver hånd og ved å lene deg i setet.",
+  "option.motor": "Motor",
+  "option.motor.none": "Ingen",
+  "option.motor.paramotor": "Propell på ryggen",
+  "control.brakeL": "Venstre brems",
+  "control.brakeR": "Høyre brems",
+  "control.speedbar": "Speedbar",
+  "control.trimmer": "Trimmer",
+  "control.weight": "Vektskifte",
+  "control.ears": "Store ører",
+  "control.throttle": "Gass",
+  "control.engine": "Motor",
+  "control.tuckL": "Klapp V",
+  "control.tuckR": "Klapp H",
+  "control.bStall": "B-stall",
+  "control.cRisers": "C-risere"
+}
