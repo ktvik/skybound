@@ -26,8 +26,8 @@ python3 tools/perf_bench.py     # what the main thread spends on fixed routes, a
 
 ## Online
 
-Every push to `main` is built by `.github/workflows/pages.yml`. When GitHub Pages is turned on for the repository
-(Settings > Pages > Source: GitHub Actions) the game is also put on the site. Until then only the build runs.
+Play it at https://ktvik.github.io/skybound/. Every push to `main` is built and put there by `.github/workflows/pages.yml`
+(Settings > Pages > Source: GitHub Actions). Pull requests are only built.
 
 ## Structure
 
