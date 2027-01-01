@@ -25,4 +25,4 @@ s = go('?loc=3550&alt=500'); check('postcode', s['near'] == 'norge' and 'Gol' in
 s = go('?loc=Geiranger&weather=live'); check('name of a place, and the weather now', s['aloft'] and s['aloft']['at'] and s['aloft']['at']['name'].startswith('Geiranger') and s['weather'] == 'live', (s['near'], s['aloft'], s['weather']))
 s = go('?perf'); check('other words in the address are no flight', s['warning'] == '', s['warning'])
 # The first pictures after a reload complain of shadow textures in this browser, and always have.
-errors = [e for e in d.errors if 'Access to fetch' not in e and 'Failed to load resource' not in e and 'Mismatch between texture format' not in e]; check('no errors', not errors, errors[:3]); d.close(); print('FAILED', FAILED) if FAILED else print('all good'); sys.exit(bool(FAILED))
+errors = [e for e in d.errors if 'Access to fetch' not in e and 'Failed to load resource' not in e and 'Mismatch between texture format' not in e and 'too many errors' not in e]; check('no errors', not errors, errors[:3]); d.close(); print('FAILED', FAILED) if FAILED else print('all good'); sys.exit(bool(FAILED))

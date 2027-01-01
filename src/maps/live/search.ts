@@ -17,15 +17,15 @@ const rank = (t: string): number => { const i = RANK.indexOf(t); return i < 0 ? 
 export async function search(text: string): Promise<Found[]> {
   const q = text.trim();
   if (/^\d{4}$/.test(q)) {
-    const { adresser: a } = await askJson<{ adresser: Address[] }>('places', `${ADDRESS}&postnummer=${q}&treffPerSide=200`, { keep: true, type: 'json' });
+    const { adresser: a } = await askJson<{ adresser: Address[] }>('places', `${ADDRESS}&postnummer=${q}&treffPerSide=200`, { keep: true, type: 'json', tries: 1, timeout: 8000 });
     // The middle of the addresses, which is where the people are.
     return a.length ? [{ name: `${q} ${proper(a[0]!.poststed)}`, about: proper(a[0]!.kommunenavn), e: middle(a.map((o) => o.representasjonspunkt.lon)), n: middle(a.map((o) => o.representasjonspunkt.lat)) }] : [];
   }
   if (q.length < 2 || /^\d+$/.test(q)) return [];
   const s = encodeURIComponent(q), wants = /\d/.test(q);
   const [names, addresses] = await Promise.all([
-    wants ? [] : askJson<{ navn?: Name[] }>('places', `${NAMES}&sok=${s}*&treffPerSide=60`, { keep: true, type: 'json' }).then((d) => d.navn ?? []),
-    wants ? askJson<{ adresser: Address[] }>('places', `${ADDRESS}&sok=${s}&treffPerSide=8`, { type: 'json' }).then((d) => d.adresser) : [],
+    wants ? [] : askJson<{ navn?: Name[] }>('places', `${NAMES}&sok=${s}*&treffPerSide=60`, { keep: true, type: 'json', tries: 1, timeout: 8000 }).then((d) => d.navn ?? []),
+    wants ? askJson<{ adresser: Address[] }>('places', `${ADDRESS}&sok=${s}&treffPerSide=8`, { type: 'json', tries: 1, timeout: 8000 }).then((d) => d.adresser) : [],
   ]);
   const seen = new Set<string>(), low = q.toLocaleLowerCase('no');
   const found = names.filter((o) => o.representasjonspunkt).map((o) => ({ o, exact: o['skrivemåte'].toLocaleLowerCase('no') === low ? 0 : 1 })).sort((a, b) => a.exact - b.exact || rank(a.o.navneobjekttype) - rank(b.o.navneobjekttype) || a.o['skrivemåte'].length - b.o['skrivemåte'].length)

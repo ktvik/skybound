@@ -231,7 +231,7 @@ function fetchPiece(box: Box, known: Parameters<typeof fetchRail>[3]): Promise<P
 }
 async function railIn(box: Box, known: Parameters<typeof fetchRail>[3]): Promise<Piece> {
   const at = `&bbox=${box.join()},urn:ogc:def:crs:EPSG::25833`, parts: P3[][] = [];
-  const [links, stops] = await Promise.all(['app:Banelenke', 'app:Stasjonsnode'].map((n) => askText('rail', `${RAIL}&typeNames=${n}${at}`, { keep: true, type: 'xml', tries: 2, timeout: 7000 }))).catch(() => [null, '']) as [string | null, string];
+  const [links, stops] = await Promise.all(['app:Banelenke', 'app:Stasjonsnode'].map((n) => askText('rail', `${RAIL}&typeNames=${n}${at}`, { keep: true, type: 'xml', tries: 1, timeout: 5000, check: (b) => { if (!/<\/(?:\w+:)?FeatureCollection>\s*$/.test(new TextDecoder().decode(b.slice(-400)))) throw new Error('not railways'); } }))).catch(() => [null, '']) as [string | null, string];
   if (links === null) for (const r of known) parts.push(...crop(Array.from({ length: r.p.length / 2 }, (_, i): P3 => [r.p[i * 2]!, r.p[i * 2 + 1]!, NaN, r.m === 0 ? 1 : r.m < 0 ? -1 : 0]), box));
   else for (const m of links.split('<app:Banelenke ').slice(1)) {
     const v = (/<gml:posList[^>]*>([^<]+)/.exec(m)?.[1] ?? '').trim().split(/\s+/).map(Number), medium = /<app:medium>([^<]*)/.exec(m)?.[1]?.trim() ?? '', bed = { U: -1, L: 0 }[medium] ?? 1, p: P3[] = [];

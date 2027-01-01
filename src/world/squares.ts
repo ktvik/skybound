@@ -18,9 +18,11 @@ const AHEAD = 20, LANES = 3;
 /** The real country, as it is fetched while one flies: coarse out to here, as well as it is known this close by, and how close one must be for it to be waited for, m. */
 const SIGHT = 12000, CLOSE = 3000, UNDER = 900, LIVE_LANES = 8;
 /** Seconds before what could not be had is asked for again. */
-const AGAIN = 25;
+const AGAIN = 15;
 /** Most that is waited for what is close before a flight, ms. */
-const PATIENCE = 20000;
+const PATIENCE = 15000;
+/** New ground is not put in under somebody who is closer to it than this, m, so that it never rises into him. */
+const CLEAR = 40;
 /** The finest ground is for those who fly lower than this over it, and moves along in such steps, m. */
 const LOW = 700, STEP = 320;
 type Grade = 0 | 1 | 2;
@@ -31,7 +33,7 @@ interface Square {
   x: number; z: number;
   state: 'away' | 'coming' | 'here';
   /** How well its ground is known, and when to ask again for what was missing, s; only for real country that is fetched on the way. */
-  grade: Grade; asking: boolean; again: number; returns: number;
+  grade: Grade; asking: boolean; again: number; returns: number; /** Better ground that waits until the player is well clear of it. */ held: { pack: Pack; grade: Grade } | null;
   /** Lines and water, once fetched. */
   ground: THREE.Group | null;
   /** Lakes as the coarse map has them, for as long as the square is not here. */
@@ -86,7 +88,7 @@ export class Squares {
     this.list = Array.from({ length: count * count }, (_, k) => {
       const e = ((k % count) + 0.5) * side - reach, n = (Math.floor(k / count) + 0.5) * side - reach, lakes = whole(squareWater(this.map, k));
       if (lakes) this.group.add(lakes);
-      return { x: frame.x(e, n), z: frame.z(e, n), state: 'away', grade: 0, asking: false, again: 0, returns: 0, ground: null, lakes, layers: [], detail: null, wanted: null };
+      return { x: frame.x(e, n), z: frame.z(e, n), state: 'away', grade: 0, asking: false, again: 0, returns: 0, held: null, ground: null, lakes, layers: [], detail: null, wanted: null };
     });
     this.lists = share(this.map, this.map.header);
   }
@@ -118,7 +120,7 @@ export class Squares {
     const began = performance.now();
     for (let quiet = 0; quiet < 2 && !this.closed; ) {
       // Real country that is slow to come can be waited for in the air.
-      if (this.live && performance.now() - began > PATIENCE && !this.list.some((s) => s.state !== 'here' && this.distance(s, p.x, p.z) < UNDER)) break;
+      if (this.live && performance.now() - began > PATIENCE && (performance.now() - began > 2 * PATIENCE || !this.list.some((s) => s.state !== 'here' && this.distance(s, p.x, p.z) < UNDER))) break;
       this.plan(p, p);
       this.jobs.work(30);
       // Real country goes on coming while one flies; only what is close is waited for.
@@ -173,6 +175,7 @@ export class Squares {
   /** Real country: the coarse first, then the fine, and once more where something was missing. */
   private follow(s: Square, k: number, d: number, high: number): void {
     if (s.state === 'here' && d > SIGHT + KEEP) { if (!s.asking) this.leave(s, k); return; }
+    if (s.held) { if (this.settling || d > 250 || this.clear(s.held.pack)) { const { pack, grade } = s.held; s.held = null; this.jobs.add(this.land(s, k, pack, grade), 0); } return; }
     if (d > (this.settling ? 6500 : SIGHT) || s.asking || this.coming >= LIVE_LANES) return;
     const here = s.state === 'here', close = d < UNDER || here && !this.settling && Math.hypot(d, high) < CLOSE, want: Grade = close ? 2 : 1;
     if (here && (s.again ? s.again > this.time && s.returns === sources.returns || !sources.usable : s.grade >= want)) return;
@@ -185,10 +188,21 @@ export class Squares {
       s.again = live.short ? this.time + AGAIN : 0;
       // Never back to something coarser, and not the same once more.
       if (here && (grade < s.grade || grade === s.grade && grade < 2)) { s.asking = false; return; }
-      this.jobs.add(this.land(s, k, p, grade), d < UNDER ? 0 : 1);
-    });
+      if (here) s.held = { pack: p, grade }; else this.jobs.add(this.land(s, k, p, grade), d < UNDER ? 0 : 1);
+    }).catch((e: unknown) => { console.warn(e); s.asking = false; s.again = this.time + AGAIN; if (!here) s.state = 'away'; });
   }
-  private *land(s: Square, k: number, p: Pack, grade: Grade): Slices { yield* this.arrive(s, k, p); s.grade = grade; s.asking = false; }
+  /** Whether the player is well above this ground, and above what is there now. */
+  private clear(p: Pack): boolean {
+    const at = this.before, { frame } = this.map, g = p.planes.get('ground');
+    if (!g || at.y !== at.y || at.y - this.ctx.field.top(at.x, at.z) < CLEAR) return false;
+    const u = Math.floor(((frame.east(at.x, at.z) - g.e) / g.side + 0.5) * g.n), v = Math.floor((0.5 - (frame.north(at.x, at.z) - g.north) / g.side) * g.n), r = Math.ceil(70 / (g.side / g.n));
+    for (let j = Math.max(0, v - r); j <= Math.min(g.n - 1, v + r); j++) for (let i = Math.max(0, u - r); i <= Math.min(g.n - 1, u + r); i++) if (at.y - g.data[j * g.n + i]! < CLEAR) return false;
+    return true;
+  }
+  private *land(s: Square, k: number, p: Pack, grade: Grade): Slices {
+    try { yield* this.arrive(s, k, p); s.grade = grade; } catch (e) { console.warn('A square was given up:', e); s.again = this.time + AGAIN; if (s.state === 'coming') s.state = 'away'; }
+    s.asking = false;
+  }
 
   /** Right round the player the ground is known every other metre. Water and shores stay as they are in the squares. */
   private closeUp(at: THREE.Vector3): void {
@@ -198,11 +212,12 @@ export class Squares {
     // It lies on top of fine squares only.
     for (const u of [-1, 1]) for (const v of [-1, 1]) if (this.list[this.map.square(e + (u * SPOT) / 2, n + (v * SPOT) / 2)]?.grade !== 2) return;
     this.spotting = true;
-    land.spot(survey.e + e - SPOT / 2, survey.n + n - SPOT / 2).then((p) => { if (!this.closed) this.jobs.add(this.sharpen(e, n, p), 0); }, () => { this.spotting = false; this.spotAgain = this.time + AGAIN; });
+    land.spot(survey.e + e - SPOT / 2, survey.n + n - SPOT / 2).then((p) => { if (!this.closed) this.jobs.add(this.trySharpen(e, n, p), 0); }, () => { this.spotting = false; this.spotAgain = this.time + AGAIN; });
   }
   private spot: { e: number; n: number } | null = null;
   private spotting = false;
   private spotAgain = 0;
+  private *trySharpen(...a: Parameters<Squares['sharpen']>): Slices { try { yield* this.sharpen(...a); } catch (e) { console.warn('The finest ground was given up:', e); this.spotting = false; this.spotAgain = this.time + AGAIN; } }
   private *sharpen(e: number, n: number, { h, dry, n: w }: Awaited<ReturnType<typeof land.spot>>): Slices {
     const { map, map: { frame } } = this, cell = SPOT / w, old = this.spot, data = new Float32Array(h.length);
     for (let j = 0, k = 0; j < w; j++) {
@@ -286,7 +301,7 @@ export class Squares {
   }
 
   private leave(s: Square, k: number): void {
-    s.state = 'away'; s.grade = 0; s.again = 0;
+    s.state = 'away'; s.grade = 0; s.again = 0; s.held = null;
     liftSquare(this.map, this.ctx.field.features, k);
     this.hooks.laid(k, false);
     if (s.ground) { this.group.remove(s.ground); disposeTree(s.ground); s.ground = null; }

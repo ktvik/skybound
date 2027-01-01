@@ -37,11 +37,18 @@ onNews((n) => sources.hear(n));
 
 type Asked = Omit<Job, 'id'> | Omit<SpotJob, 'id'>;
 
+/** Longest wait for an answer from the worker, ms. */
+const SILENCE = 150000;
+
 /** The page's end of the worker that fetches the country. Without a worker the page does it itself. */
 class Land {
   private worker: Worker | null = null;
   private tried = false;
   private last = 0;
+  private worked = false;
+  private falls = 0;
+  /** It fell over again and again: the coarse map has to do. */
+  private dead = false;
   private readonly waiting = new Map<number, { done(a: Answer): void; fail(e: Error): void; job: Asked }>();
   /** Off for made-up country, tests and comparisons. */
   on = true;
@@ -52,12 +59,20 @@ class Land {
     try {
       const w = new LandWorker();
       w.onmessage = ({ data: m }: MessageEvent<Answer>) => {
+        this.worked = true;
         if ('news' in m) { sources.hear(m.news); return; }
         const o = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if ('why' in m) o?.fail(new Error(m.why)); else o?.done(m);
       };
-      w.onerror = (e) => { console.info('No land worker:', e.message); w.terminate(); this.worker = null; const all = [...this.waiting.values()]; this.waiting.clear(); all.forEach((o) => this.here(o.job).then(o.done, o.fail)); };
+      w.onerror = (e) => {
+        console.info('No land worker:', e.message);
+        w.terminate(); this.worker = null;
+        const all = [...this.waiting.values()];
+        this.waiting.clear();
+        // One that has worked and then fell over, for want of memory perhaps, is replaced; the page must not take over what brought it down.
+        if (this.worked) { this.tried = this.falls++ > 2; this.dead = this.tried; all.forEach((o) => o.fail(new Error('The land worker fell over'))); } else all.forEach((o) => this.here(o.job).then(o.done, o.fail));
+      };
       this.worker = w;
     } catch (e) { console.info('No land worker:', e); }
     return this.worker;
@@ -69,8 +84,15 @@ class Land {
   wake(): void { this.worker?.postMessage('wake'); }
   private ask(job: Asked): Promise<Answer> {
     const w = this.open();
+    if (this.dead) return Promise.reject(new Error('No land worker'));
     if (!w) return this.here(job);
-    return new Promise((done, fail) => { const id = ++this.last; this.waiting.set(id, { done, fail, job }); w.postMessage({ id, ...job }); });
+    return new Promise((done, fail) => {
+      const id = ++this.last;
+      this.waiting.set(id, { done, fail, job });
+      // Should it never say a word again.
+      setTimeout(() => { if (this.waiting.delete(id)) fail(new Error('The land worker does not answer')); }, SILENCE);
+      w.postMessage({ id, ...job });
+    });
   }
   private async fetch(job: Omit<Job, 'id'>): Promise<Square[]> { return (await this.ask(job) as Extract<Answer, { squares: unknown }>).squares; }
   async spot(west: number, south: number): Promise<Awaited<ReturnType<typeof fetchSpot>>> { return (await this.ask({ kind: 'spot', west, south }) as Extract<Answer, { spot: unknown }>).spot; }

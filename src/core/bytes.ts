@@ -1,3 +1,6 @@
+/** Longest wait for a file of our own, ms. */
+const LONGEST = 40000;
+
 type Reader = (url: string) => Promise<ArrayBuffer>;
 let reader: Reader = read;
 
@@ -27,9 +30,13 @@ export const borrow: Reader = (url) => {
 /** Reads bytes from a data: URL without fetch, which sandboxed frames may block. */
 async function read(url: string): Promise<ArrayBuffer> {
   if (!url.startsWith('data:')) {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return r.arrayBuffer();
+    // A server that hangs is as good as one that refuses.
+    const stop = new AbortController(), clock = setTimeout(() => stop.abort(), LONGEST);
+    try {
+      const r = await fetch(url, { signal: stop.signal });
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return await r.arrayBuffer();
+    } finally { clearTimeout(clock); }
   }
   const raw = atob(url.slice(url.indexOf(',') + 1));
   const out = new Uint8Array(raw.length);

@@ -2,7 +2,7 @@ import { clamp, lerp, smoothstep } from '@/core/math';
 import { Noise2D } from '@/core/noise';
 import { hash2, mulberry32, pick } from '@/core/random';
 import { Atlas } from './atlas';
-import { GROUP as TILE, land, type Seed, type Square } from '../live';
+import { GROUP as TILE, land, sources, type Seed, type Square } from '../live';
 import { crop, fetchRail } from '../live/lines';
 import { openPack, type Pack, type PackedBuilding, type PackHeader, type Plane } from './pack';
 
@@ -97,7 +97,19 @@ export function fill(rings: readonly Float64Array[], west: number, north: number
 
 const EMPTY = { version: 1, id: 'norge', buildings: [], routes: [], rail: [], stations: [], rivers: [], ropes: [], power: [], ferrata: [], moor: [], ferries: [], ships: [], mirrors: [], pistes: [], piers: [], turbines: [] };
 
+/** Longest wait for the real ground, ms: for a start, and on the way. After that the coarse map does until it has come. */
+const START = 13000, WAIT = 15000;
+/** What has come in time, else null. `late` is told when it may still come. */
+async function inTime<T>(p: Promise<T>, ms: number, what: string, late: () => void = () => undefined): Promise<T | null> {
+  const LATE = Symbol(), r = await Promise.race([p.catch((e: unknown) => { console.info(`${what}:`, String(e)); return null; }), new Promise<typeof LATE>((done) => setTimeout(() => done(LATE), Math.max(1000, ms)))]);
+  if (r !== LATE) return r as T | null;
+  console.info(`${what}: late`);
+  late();
+  return null;
+}
+
 export class Country {
+  private readonly opened = performance.now();
   private readonly nh = SPAN / H;
   private readonly nl = SPAN / L;
   private readonly heights = new Float32Array(this.nh * this.nh).fill(-60);
@@ -136,7 +148,7 @@ export class Country {
     for (const [q, p] of packs.entries()) if (p) { c.take(p, wanted[q]![0], wanted[q]![1]); await pause.take(); }
     await c.wash(pause);
     if (land.on) c.ahead();
-    if (land.on && c.rail.length) c.tracks = await Promise.race([fetchRail([e - REACH, n - REACH, e + REACH, n + REACH], e, n, c.rail).catch((x: unknown) => { console.info('Railways from the coarse map:', String(x)); return null; }), new Promise<null>((r) => setTimeout(() => r(null), 12000))]);
+    if (land.on && c.rail.length) c.tracks = await Promise.race([fetchRail([e - REACH, n - REACH, e + REACH, n + REACH], e, n, c.rail).catch((x: unknown) => { console.info('Railways from the coarse map:', String(x)); return null; }), new Promise<null>((r) => setTimeout(() => r(null), 9000))]);
     return c;
   }
 
@@ -313,15 +325,22 @@ export class Country {
 
   /** A square as measured: coarse out towards the horizon, which comes many squares at a time, or fine close by. Null when there is no contact. */
   private async real(i: number, j: number, e0: number, n0: number, fine: boolean, pause: Pause): Promise<{ header: object; planes: Map<string, Plane> } | null> {
+    // While something is out of order nobody waits for it, and least of all at the start.
+    const now = performance.now(), until = !sources.usable ? now + 1200 : now - this.opened < 30000 ? this.opened + START : now + WAIT;
     let s: Square | null = null, close = fine;
     if (fine) {
       const key = `${i},${j}`, early = this.early.get(key);
       this.early.delete(key);
-      s = await (early ?? land.square(e0, n0, this.e, this.n, this.around(e0, n0, SIDE))).catch((e: unknown) => { console.info('No fine ground:', String(e)); return null; });
+      const asked = early ?? land.square(e0, n0, this.e, this.n, this.around(e0, n0, SIDE));
+      s = await inTime(asked, until - performance.now(), 'No fine ground', () => {
+        // Whoever asks again takes what has come meanwhile.
+        this.early.set(key, asked);
+        if (this.early.size > 6) this.early.delete(this.early.keys().next().value!);
+      });
     }
     if (!s) {
       close = false;
-      s = await this.group(i, j).catch((e: unknown) => { console.info('No ground from afar:', String(e)); return null; });
+      s = await inTime(this.group(i, j), until - performance.now(), 'No ground from afar');
       if (!s) return null;
     }
     const planes = new Map(Object.entries(s.planes).filter((p): p is [string, Plane] => !!p[1])), g = planes.get('ground')!, box = [e0 - 24, n0 - 24, e0 + SIDE + 24, n0 + SIDE + 24] as const;

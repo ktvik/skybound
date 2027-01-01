@@ -478,8 +478,16 @@ export class Game {
     const p = session.craft.body.position, out = Math.max(Math.abs(map.frame.east(p.x, p.z)), Math.abs(map.frame.north(p.x, p.z))), grown = map.module.pack.startsWith(GROWN);
     if (grown && out > REACH - EDGE - 7000) this.growAhead(map, p);
     if (!grown && out < map.reach + 1200) return;
-    const saved = session.save(), trip = saved && this.crossing(saved, { x: p.x, z: p.z, name: '' }, null);
-    if (!trip) return;
+    const plan = (): Trip | null => { const saved = session.save(); return saved && this.crossing(saved, { x: p.x, z: p.z, name: '' }, null); };
+    let trip = plan();
+    if (!trip || this.readying) return;
+    // One flies on meanwhile; the flight only stops when the next map is at hand, and not at all if it cannot be had.
+    this.readying = true;
+    try {
+      const { near } = trip.setup!;
+      if (near === NORWAY) { const m = trip.pivot!.middle ?? middleOf(trip.pivot!); this.ahead = m; await packs.prepare(grownName(m)); } else await packs.load(places.get(near).pack);
+    } catch (e) { console.warn(e); this.ahead = null; this.nextLook = 30; return; } finally { this.readying = false; }
+    if (this.session !== session || session.result || this.building || this.mode !== 'flying' || world.field.map !== map || !(trip = plan())) return;
     this.mode = 'paused';
     session.controls.releaseKeys();
     const notice = tripDialog(t('map.next.country'));
@@ -504,6 +512,7 @@ export class Game {
     void packs.prepare(grownName(at)).catch((x: unknown) => { console.info('Nothing grown ahead:', x); this.ahead = null; });
   }
   private ahead: EN | null = null;
+  private readying = false;
   private nextLook = 2;
   private nextAsk = 0;
 

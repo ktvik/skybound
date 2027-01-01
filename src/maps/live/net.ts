@@ -4,6 +4,8 @@ export type Contact = 'unknown' | 'trying' | 'ok' | 'lost';
 /** What happened at a source. */
 export interface News { source: SourceId; state: Exclude<Contact, 'unknown'>; why?: string; bytes?: number; ms?: number }
 
+const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
 let listener: (n: News) => void = () => undefined;
 /** Has somebody told of everything that happens. */
 export function onNews(f: (n: News) => void): void { listener = f; }
@@ -15,11 +17,12 @@ const lines = new Map<SourceId, Line>();
 /** Stops leaving anybody alone: somebody else has found that there is contact again. */
 export function wake(): void { for (const l of lines.values()) { l.failed = 0; l.until = 0; } }
 const lineOf = (s: SourceId): Line => lines.get(s) ?? lines.set(s, { busy: 0, waiting: [], failed: 0, until: 0 }).get(s)!;
-const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Maps are kept on the device, so a place one has been to comes at once the next time, also without a network. */
 const STORE = 'skybound-land-1', MOST = 260;
-const shelf: Promise<Cache | null> = (async () => { try { return typeof caches === 'undefined' ? null : await caches.open(STORE); } catch { return null; } })();
+/** What takes longer than this is done without, ms: the store of a browser can hang like any server. */
+const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p.catch(() => null), pause(ms).then(() => null)]);
+const shelf: Promise<Cache | null> = typeof caches === 'undefined' ? Promise.resolve(null) : within(3000, (async () => caches.open(STORE))());
 let puts = 0;
 async function keep(url: string, body: ArrayBuffer, type: string): Promise<void> {
   const c = await shelf;
@@ -32,28 +35,45 @@ async function keep(url: string, body: ArrayBuffer, type: string): Promise<void>
   } catch { /* no room: it is fetched again another time */ }
 }
 
-export interface Ask { headers?: Record<string, string>; /** Keep the answer on the device. */ keep?: boolean; /** What the type of the answer must hold, for servers that send their apologies with a 200. */ type?: string; timeout?: number; tries?: number; /** Ask even if the source has been left alone. */ insist?: boolean }
+export interface Ask { headers?: Record<string, string>; /** Keep the answer on the device. */ keep?: boolean; /** What the type of the answer must hold, for servers that send their apologies with a 200. */ type?: string; /** Looks the answer over; throws if it makes no sense, so that it is neither used nor kept. */ check?: (body: ArrayBuffer) => void; /** Longest silence, ms: one that is slow but goes on coming is waited for. */ timeout?: number; tries?: number; /** Ask even if the source has been left alone. */ insist?: boolean }
 
 /** Thrown while a source is left alone after having failed. */
 export class Away extends Error {}
 class Refused extends Error {}
 
-async function once(url: string, { headers, type, timeout = 14000 }: Ask): Promise<{ body: ArrayBuffer; type: string }> {
-  const stop = new AbortController(), clock = setTimeout(() => stop.abort(), timeout);
+/** Longest for one answer in all, ms. */
+const LONGEST = 60000;
+
+async function once(url: string, { headers, type, check, timeout = 12000 }: Ask): Promise<{ body: ArrayBuffer; type: string }> {
+  const stop = new AbortController(), end = setTimeout(() => stop.abort(), LONGEST);
+  let clock = setTimeout(() => stop.abort(), timeout);
+  const heard = (): void => { clearTimeout(clock); clock = setTimeout(() => stop.abort(), timeout); };
   try {
     const r = await fetch(url, { headers, signal: stop.signal, credentials: 'omit' });
+    heard();
     if (r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 408) throw new Refused(`${r.status}`);
     if (!r.ok) throw new Error(`${r.status}`);
     const kind = r.headers.get('content-type') ?? '';
     if (type && !kind.includes(type)) throw new Error(`answered with ${kind || 'nothing'}`);
-    return { body: await r.arrayBuffer(), type: kind };
-  } finally { clearTimeout(clock); }
+    const body = r.body ? await gather(r.body.getReader(), heard) : await r.arrayBuffer();
+    check?.(body);
+    return { body, type: kind };
+  } finally { clearTimeout(clock); clearTimeout(end); stop.abort(); }
+}
+async function gather(from: ReadableStreamDefaultReader<Uint8Array>, heard: () => void): Promise<ArrayBuffer> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) { const { value, done } = await from.read(); if (done) break; heard(); parts.push(value); size += value.length; }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) { all.set(p, at); at += p.length; }
+  return all.buffer;
 }
 
 export async function ask(source: SourceId, url: string, o: Ask = {}): Promise<ArrayBuffer> {
   if (o.keep) {
-    const held = await (await shelf)?.match(url).catch(() => undefined);
-    if (held) return held.arrayBuffer();
+    const c = await shelf, held = c && (await within(2500, c.match(url).then((r) => r?.arrayBuffer())));
+    if (held) { try { o.check?.(held); return held; } catch { void c.delete(url).catch(() => undefined); } }
   }
   const line = lineOf(source);
   if (!o.insist && performance.now() < line.until) throw new Away(source);
@@ -84,5 +104,11 @@ export async function ask(source: SourceId, url: string, o: Ask = {}): Promise<A
     if (next) next(); else line.busy--;
   }
 }
-export const askText = async (source: SourceId, url: string, o?: Ask): Promise<string> => new TextDecoder().decode(await ask(source, url, o));
-export const askJson = async <T>(source: SourceId, url: string, o?: Ask): Promise<T> => JSON.parse(await askText(source, url, o)) as T;
+const text = (b: ArrayBuffer): string => new TextDecoder().decode(b);
+export const askText = async (source: SourceId, url: string, o?: Ask): Promise<string> => text(await ask(source, url, o));
+/** @param fits tells whether it is the sort of answer that was asked for */
+export async function askJson<T>(source: SourceId, url: string, o?: Ask, fits: (d: T) => boolean = () => true): Promise<T> {
+  let d!: T;
+  await ask(source, url, { ...o, check: (b) => { d = JSON.parse(text(b)) as T; if (!d || typeof d !== 'object' || !fits(d)) throw new Error('not the answer that was asked for'); } });
+  return d;
+}

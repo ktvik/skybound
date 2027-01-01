@@ -36,8 +36,12 @@ export interface Square {
 const wcs = (kind: 'dtm' | 'dom', b: Box, px: number): string => `https://wcs.geonorge.no/skwms1/wcs.hoyde-${kind}-nhm-25833?service=WCS&version=1.0.0&request=GetCoverage&crs=EPSG:25833&format=GeoTIFF&coverage=${kind === 'dtm' ? 'nhm_dtm_topo_25833' : 'nhm_dom_25833'}&bbox=${b.join()}&width=${px}&height=${px}`;
 const wms = (layer: string, b: Box, px: number): string => `https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&crs=EPSG:25833&format=image/png&styles=&transparent=true&layers=${layer}&bbox=${b.join()}&width=${px}&height=${px}`;
 
+/** The first bytes of each, and the end that a cut picture lacks. */
+const isTiff = (b: ArrayBuffer): void => { if (b.byteLength < 64 || ![0x4949, 0x4d4d].includes(new DataView(b).getUint16(0))) throw new Error('not heights'); };
+const isPng = (b: ArrayBuffer): void => { const v = new DataView(b); if (b.byteLength < 45 || v.getUint32(0) !== 0x89504e47 || v.getUint32(b.byteLength - 8) !== 0x49454e44) throw new Error('not a whole picture'); };
+
 const heights = async (kind: 'dtm' | 'dom', b: Box, px: number): Promise<Float32Array> => {
-  const { w, h, data } = readHeights(await ask('heights', wcs(kind, b, px), { keep: true, type: 'tiff' }));
+  const { w, h, data } = readHeights(await ask('heights', wcs(kind, b, px), { keep: true, type: 'tiff', check: isTiff }));
   if (w !== px || h !== px) throw new Error('Another size than asked for');
   return data;
 };
@@ -46,7 +50,7 @@ const heights = async (kind: 'dtm' | 'dom', b: Box, px: number): Promise<Float32
 const COLOURS: readonly (readonly [number, number, number, number])[] = [[210, 230, 124, WOOD], [254, 254, 230, OPEN], [254, 247, 163, FARM], [250, 217, 188, GARDEN], [247, 190, 140, CITY], [155, 185, 60, LAWN], [215, 215, 215, PAVED], [159, 212, 243, BOG], [215, 237, 249, BOG], [254, 254, 254, ICE]];
 
 async function landOf(b: Box, px: number): Promise<Uint8Array> {
-  const out = new Uint8Array(px * px), body = await ask('map', wms('N50Arealdekkeflate', b, px), { keep: true, type: 'image' });
+  const out = new Uint8Array(px * px), body = await ask('map', wms('N50Arealdekkeflate', b, px), { keep: true, type: 'image', check: isPng });
   await readRows(body, (y, c) => {
     for (let x = 0, o = 0; x < px; x++, o += 4) {
       let best = OPEN, least = 400;
@@ -65,13 +69,13 @@ async function landOf(b: Box, px: number): Promise<Uint8Array> {
 
 async function waterOf(b: Box, px: number, layer = 'N50Vannflate'): Promise<Float32Array> {
   const out = new Float32Array(px * px);
-  await readRows(await ask('map', wms(layer, b, px), { keep: true, type: 'image' }), (y, c) => { for (let x = 0; x < px; x++) out[y * px + x] = c[x * 4 + 3]! / 255; });
+  await readRows(await ask('map', wms(layer, b, px), { keep: true, type: 'image', check: isPng }), (y, c) => { for (let x = 0; x < px; x++) out[y * px + x] = c[x * 4 + 3]! / 255; });
   return out;
 }
 
 async function paintOf(b: Box, px: number): Promise<Uint8Array> {
   const out = new Uint8Array(px * px);
-  await readRows(await ask('map', wms('bygning', b, px), { keep: true, type: 'image' }), (y, c) => {
+  await readRows(await ask('map', wms('bygning', b, px), { keep: true, type: 'image', check: isPng }), (y, c) => {
     for (let x = 0, o = 0, k = y * px; x < px; x++, o += 4, k++) if (c[o + 3]! > 127) out[k] = c[o + 2]! > 150 ? PUBLIC : c[o]! > 208 ? CABIN : DWELLING;
   });
   return out;

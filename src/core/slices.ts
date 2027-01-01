@@ -15,7 +15,13 @@ export class Worklist {
   clear(): void { this.jobs.length = 0; }
   work(ms: number): void {
     const until = performance.now() + ms;
-    while (this.jobs.length && performance.now() < until) if (this.jobs[0]!.run.next().done) this.jobs.shift();
+    while (this.jobs.length && performance.now() < until) {
+      const job = this.jobs[0]!;
+      // One that fails is dropped, and those behind it go on.
+      try { if (!job.run.next().done) continue; } catch (e) { console.warn('A job was given up:', e); }
+      const i = this.jobs.indexOf(job);
+      if (i >= 0) this.jobs.splice(i, 1);
+    }
   }
 }
 
