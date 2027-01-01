@@ -7,6 +7,7 @@ import { bindingFields, type BindingView } from './bindingsDialog';
 import { timeFields, weatherFields } from './air';
 import { contactFields } from './contact';
 import { h, icon, ICONS } from './dom';
+import { shareButton } from './share';
 import { segment, select, slider } from './menu';
 import * as units from './units';
 
@@ -49,11 +50,11 @@ export function bindingsDialog(view: BindingView, look: (v: BindingView) => void
   return shell(t('settings.bindings'), close, h('div', { class: 'fields' }, ...bindingFields(view, look, change)));
 }
 
-export function pauseDialog(a: { resume(): void; restart(): void; settings(): void; menu(): void; air(): void }, help: string[]): HTMLElement {
+export function pauseDialog(a: { resume(): void; restart(): void; settings(): void; menu(): void; air(): void; /** The address of where one is now. */ link: (() => string | null) | null }, help: string[]): HTMLElement {
   return shell(t('pause.title'), a.resume,
     h('ul', { class: 'help' }, ...help.map((l) => h('li', {}, l))),
     h('div', { class: 'stack' },
-      button(t('pause.resume'), 'primary', a.resume), button(t('pause.air'), 'secondary', a.air), button(t('pause.restart'), 'secondary', a.restart),
+      button(t('pause.resume'), 'primary', a.resume), button(t('pause.air'), 'secondary', a.air), a.link && shareButton(a.link), button(t('pause.restart'), 'secondary', a.restart),
       button(t('settings.title'), 'secondary', a.settings), button(t('pause.menu'), 'secondary', a.menu)));
 }
 

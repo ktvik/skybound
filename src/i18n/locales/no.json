@@ -269,5 +269,11 @@
   "menu.live": "Været på stedet akkurat nå, fra Meteorologisk institutt.",
   "menu.live.coming": "Henter været. Uten kontakt med MET blir det en vanlig dag for årstiden.",
   "live.lost": "Mistet kontakten med Kartverket. Terrenget blir grovere til den er tilbake.",
-  "live.back": "Kontakt med Kartverket igjen"
+  "live.back": "Kontakt med Kartverket igjen",
+  "share.title": "Del denne flyturen",
+  "share.link": "Lenke til flyturen",
+  "share.copied": "Lenken er kopiert.",
+  "share.byHand": "Marker lenken og kopier den.",
+  "share.none": "Oppdiktet land kan ikke deles som lenke.",
+  "share.trouble": "Forstod ikke alt i lenken: {what}"
 }

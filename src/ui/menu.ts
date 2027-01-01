@@ -9,6 +9,8 @@ import { NORWAY, places, sitesFor, suits } from '@/maps';
 import { ALOFT, normaliseSetup, type FlightSetup, type Records } from '@/game/settings';
 import { timeFields, weatherFields } from './air';
 import { h, icon, ICONS } from './dom';
+import { linkOf } from '@/game/link';
+import { shareButton } from './share';
 import { Shelf } from './shelf';
 import * as units from './units';
 
@@ -112,6 +114,7 @@ export class Menu {
       ...weatherFields(s, (p) => this.update(p), place ? null : h('div', { class: 'field' }, h('span', {}, t('menu.world')),
         h('button', { class: 'plain', type: 'button', onclick: () => this.update({ seed: randomSeed() }) }, icon(ICONS.dice), t('menu.newWorld')))),
     );
+    if (place) fields.append(shareButton(() => linkOf(this.setup)));
     if (record) fields.append(h('p', { class: 'record' }, t('menu.record', {
       flights: record.flights, time: units.duration(record.longest), distance: units.distance(record.farthest, 'metric').join(' '),
     })));

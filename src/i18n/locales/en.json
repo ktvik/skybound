@@ -269,5 +269,11 @@
   "menu.live": "The weather there right now, from the Norwegian Meteorological Institute.",
   "menu.live.coming": "Fetching the weather. Without contact with MET it will be an ordinary day for the season.",
   "live.lost": "Lost contact with Kartverket. The terrain is coarser until it is back.",
-  "live.back": "In contact with Kartverket again"
+  "live.back": "In contact with Kartverket again",
+  "share.title": "Share this flight",
+  "share.link": "Link to the flight",
+  "share.copied": "The link is copied.",
+  "share.byHand": "Select the link and copy it.",
+  "share.none": "Made-up country cannot be shared as a link.",
+  "share.trouble": "Did not understand all of the link: {what}"
 }

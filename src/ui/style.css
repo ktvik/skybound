@@ -97,6 +97,12 @@ input[type=search]::placeholder { color: var(--dim); }
 @keyframes wait { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .light.wait { animation: none; } }
 
+.share { display: grid; gap: 8px; }
+.share .secondary { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.share .secondary svg { width: 20px; height: 20px; }
+.address { width: 100%; height: 44px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .1); padding: 0 12px; font-size: 16px; }
+[hidden] { display: none !important; }
+
 /* flight */
 .hud { display: flex; flex-direction: column; justify-content: space-between; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .compass { position: relative; flex: 1 1 100%; height: 26px; overflow: hidden; background: var(--panel); border-bottom: 1px solid var(--line); }

@@ -17,6 +17,7 @@ import { land, sources } from '@/maps/live';
 import { fetchWeather, isFresh, norwegianTime } from '@/weather/live';
 import { finderDialog } from '@/ui/finder';
 import type { Favourite, Favourites } from './favourites';
+import { forgetLink, linkOf } from './link';
 import { REACH } from '@/maps/common/country';
 import { geographic, grownName, middleOf, NORWAY, placeAt, places, suits } from '@/maps';
 import { startAloft } from './aloft';
@@ -218,7 +219,7 @@ export class Game {
     this.hud = null;
     this.closeDialog();
     this.menu = new Menu(this.data.setup, {
-      change: (s) => this.scheduleBuild(s),
+      change: (s) => { forgetLink(); this.scheduleBuild(s); },
       fly: () => this.fly(),
       resume: () => void this.resumeSaved(),
       settings: () => this.openSettings(),
@@ -230,6 +231,9 @@ export class Game {
     this.menu.progress(1);
     this.showAirflow();
   }
+
+  /** One line of bad news in the menu. */
+  warn(text: string): void { this.menu?.warn(text); }
 
   /** Start flying as soon as the chosen world is ready. */
   private fly(): void {
@@ -305,7 +309,16 @@ export class Game {
       settings: () => this.openSettings(),
       menu: () => void this.toMenu(),
       air: () => this.openAir(),
+      link: this.world.field.map ? () => this.linkHere() : null,
     }, [t(`craft.${c}.about`), t('help.lift'), t('help.drag'), t('help.keys')]));
+  }
+
+  /** The address of a flight that begins where this one is now, at the time it is there. */
+  private linkHere(): string | null {
+    const { session, world } = this, { map } = world.field, p = session.craft.body.position, { forecast: f } = world, minutes = Math.round(f.hour * 60), date = new Date(Date.UTC(2025, f.plan.month - 1, f.plan.day, 0, minutes));
+    if (!map) return null;
+    const { survey } = map.module, spot = placeAt(survey.e + map.frame.east(p.x, p.z), survey.n + map.frame.north(p.x, p.z), map.module.pack);
+    return linkOf(normaliseSetup({ ...session.setup, near: spot.near, site: spot.site, aloft: { agl: session.agl, at: { ...spot.at, name: '' } }, month: date.getUTCMonth() + 1, day: date.getUTCDate(), hour: (minutes % 1440) / 60, weather: f.kind }));
   }
 
   /** Other weather or another time of day for the flight under way. The world behind the dialog follows at once. */
