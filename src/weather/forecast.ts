@@ -1,6 +1,7 @@
 import { clamp, lerp, smoothstep } from '@/core/math';
 import { hash2, mulberry32, pick } from '@/core/random';
 import { dayOfYear, moonAt, normalTemperature, sunAt, type Moon, type Place } from './almanac';
+import type { LiveWeather } from './live';
 import { seasonOf } from './seasons';
 import { weatherKinds, type Air, type WeatherDay, type WeatherKind } from './types';
 
@@ -10,7 +11,9 @@ export interface WeatherPlan {
   day: number;
   /** Local time, h. */
   hour: number;
-  kind: WeatherKind | 'random' | 'custom';
+  kind: WeatherKind | 'random' | 'custom' | 'live';
+  /** What the forecasters say, when `kind` is live. Until it has come the day is an ordinary one. */
+  live?: LiveWeather | null;
   /** Let the weather move on during the flight. */
   changing: boolean;
   /** Used as is when `kind` is custom. */
@@ -57,22 +60,27 @@ export class Forecast {
     this.advance(0);
   }
 
-  private get moving(): boolean { return this.plan.changing && this.plan.kind !== 'custom'; }
+  private get moving(): boolean { return this.plan.changing && this.plan.kind !== 'custom' && this.plan.kind !== 'live'; }
   /** Local time, h; passes 24 on a late flight. */
   get hour(): number { return this.plan.hour + (this.clock * (this.moving ? HASTE : 1)) / 3600; }
   /** Seconds since midnight by a clock that runs true, whatever the weather does. */
   get time(): number { return this.plan.hour * 3600 + this.clock; }
   /** Day of the cycle now under way or being turned into. */
-  get kind(): WeatherKind | 'custom' {
-    if (this.plan.kind === 'custom') return 'custom';
+  get kind(): WeatherKind | 'custom' | 'live' {
+    if (this.plan.kind === 'custom' || this.plan.kind === 'live') return this.plan.kind;
     const at = this.moving ? this.clock / (HOLD + GLIDE) : 0;
     return this.days[(this.first + Math.floor(at + GLIDE / (HOLD + GLIDE) / 2)) % this.days.length]!.kind;
   }
 
   advance(dt: number): void {
     this.clock += dt;
-    const { plan, days, doy, hour } = this;
-    if (plan.kind === 'custom') {
+    const { plan, days, doy, hour } = this, now = plan.kind === 'live' && plan.live?.hours.length ? plan.live : null;
+    let real: number | null = null;
+    if (now) {
+      const at = clamp((now.since ?? 0) + this.clock / 3600, 0, now.hours.length - 1), i = Math.min(now.hours.length - 1, Math.floor(at)), a = now.hours[i]!, b = now.hours[Math.min(now.hours.length - 1, i + 1)]!;
+      this.air = blend(a.air, b.air, at - i);
+      real = lerp(a.temperature, b.temperature, at - i);
+    } else if (plan.kind === 'custom') {
       const c = plan.custom;
       this.air = { warm: 0, spread: c.base / 125, storm: 0, high: 0.2, sight: lerp(34, 11, clamp(c.rain / 5)), ...c };
     } else {
@@ -81,7 +89,7 @@ export class Forecast {
     }
     this.sun = sunAt(doy, hour);
     this.moon = moonAt(doy, hour);
-    this.temperature = normalTemperature(doy, hour) + this.air.warm;
+    this.temperature = real ?? normalTemperature(doy, hour) + this.air.warm;
     // Air cools 1 °C per 100 m as it rises, its dew point far less: they meet some 125 m up per degree between them.
     this.base = 125 * this.air.spread;
   }

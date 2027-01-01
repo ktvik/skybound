@@ -54,8 +54,8 @@ export function* buildSquare(rivers: Iterable<LinePoint[]>, routes: Iterable<Rou
   }
   flush();
   yield;
-  const water = new Water(2.4);
-  for (const r of rivers) { stream(water, r, true, mine); yield; }
+  let water = new Water(2.4);
+  for (const r of rivers) { stream(water, r, true, mine); if (water.size > FULL / 2) { yield; group.add(water.build(true)); water = new Water(2.4); } yield; }
   if (!water.empty) group.add(water.build(true));
 }
 
@@ -214,6 +214,7 @@ class Water {
   private readonly flow: number[] = [];
   constructor(private readonly kind: number) {}
   get empty(): boolean { return !this.pos.length; }
+  get size(): number { return this.pos.length; }
   push(x: number, y: number, z: number, across = 0, along = 0, rough = 0, kind = 0): void { this.pos.push(x, y, z); this.flow.push(across, along, rough, kind); }
   streaming(x: number, y: number, z: number, across: number, along: number, rough: number): void { this.push(x, y, z, across, along, rough, this.kind); }
   /** Takes patches from the map. */

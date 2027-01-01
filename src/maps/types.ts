@@ -6,6 +6,8 @@ import type { RopewaySpec } from '@/models/ropeways';
 import type { Timetable } from './common/timetable';
 
 export interface EN { e: number; n: number }
+/** Where the game's origin lies. In grown country the middle of it may have been settled beforehand. */
+export interface Pivot extends EN { middle?: EN }
 
 /** A real take-off. Positions are metres east and north of the grid centre; `heading` is the true course ahead, degrees. */
 export interface Site extends EN {

@@ -2,6 +2,8 @@ import { clamp, lerp, smoothstep } from '@/core/math';
 import { Noise2D } from '@/core/noise';
 import { hash2, mulberry32, pick } from '@/core/random';
 import { Atlas } from './atlas';
+import { GROUP as TILE, land, type Seed, type Square } from '../live';
+import { crop, fetchRail } from '../live/lines';
 import { openPack, type Pack, type PackedBuilding, type PackHeader, type Plane } from './pack';
 
 /**
@@ -117,6 +119,8 @@ export class Country {
   private readonly noise = new Noise2D(7321);
   private readonly rough = new Noise2D(911);
   private readonly routes = new Map<number, PackHeader['routes'][number]>();
+  /** Railways as surveyed, if they could be had. */
+  private tracks: Awaited<ReturnType<typeof fetchRail>> | null = null;
   private readonly west: number;
   private readonly north: number;
 
@@ -131,6 +135,8 @@ export class Country {
     if (!packs.some(Boolean)) throw new Error('No map of Norway here');
     for (const [q, p] of packs.entries()) if (p) { c.take(p, wanted[q]![0], wanted[q]![1]); await pause.take(); }
     await c.wash(pause);
+    if (land.on) c.ahead();
+    if (land.on && c.rail.length) c.tracks = await Promise.race([fetchRail([e - REACH, n - REACH, e + REACH, n + REACH], e, n, c.rail).catch((x: unknown) => { console.info('Railways from the coarse map:', String(x)); return null; }), new Promise<null>((r) => setTimeout(() => r(null), 12000))]);
     return c;
   }
 
@@ -201,7 +207,9 @@ export class Country {
   }
 
   /** The `Pack` for the whole of it: the coarse ground, and all that there is little of. */
-  async base(): Promise<Pack> {
+  base(): Promise<Pack> { return (this.whole ??= this.grow()); }
+  private whole: Promise<Pack> | null = null;
+  private async grow(): Promise<Pack> {
     const pause = new Pause(), planes = new Map<string, Plane>(), n = 640, w = WIDE / H;
     const plane = (id: string, side: number, count: number, data: Float32Array | Uint8Array): void => { planes.set(id, { side, n: count, e: 0, north: 0, data }); };
     const lay = async (g: string, l: string, side: number, count: number, sample: (e: number, m: number) => number): Promise<void> => {
@@ -226,8 +234,8 @@ export class Country {
     const box = [this.e - REACH, this.n - REACH, this.e + REACH, this.n + REACH], inside = (e: number, m: number): boolean => Math.abs(e - this.e) < REACH - 800 && Math.abs(m - this.n) < REACH - 800, dm = (v: number, o: number): number => Math.round((v - o) * 10);
     const header = {
       ...EMPTY, planes: [], tiles: { side: SIDE, count: COUNT, group: GROUP },
-      rail: this.rail.filter((r) => meets(r.box, box)).map((r) => ({ name: '', live: true, p: this.run(r, 14) })),
-      stations: this.stations.filter(([, e, m]) => inside(e, m)).map(([name, e, m]) => [name, 'S', dm(e, this.e), dm(m, this.n)]),
+      rail: this.tracks?.rail ?? this.rail.filter((r) => meets(r.box, box)).map((r) => ({ name: '', live: true, p: this.run(r, 14) })),
+      stations: (!this.tracks?.coarse && this.tracks?.stations) || this.stations.filter(([, e, m]) => inside(e, m)).map(([name, e, m]) => [name, 'S', dm(e, this.e), dm(m, this.n)]),
       power: this.power.filter((l) => meets(l.box, box)).map((l) => { const p = spread(l.p, 260); return [pluck(p, 0).map((v) => dm(v, this.e)), pluck(p, 1).map((v) => dm(v, this.n))]; }),
       turbines: this.turbines.filter(([e, m]) => inside(e, m)).map(([e, m]) => [dm(e, this.e), dm(m, this.n), 95, 125]),
       names: this.names.filter(([, , e, m]) => inside(e, m)).map(([name, kind, e, m]) => [name, kind, dm(e, this.e), dm(m, this.n)]),
@@ -237,9 +245,9 @@ export class Country {
   }
 
   /** A line with a point every so often, laid on the ground and evened out: `over` points each way. */
-  private run(l: Road, over: number): [number[], number[], number[], number[]] {
+  private run(l: Pick<Road, 'p' | 'm'>, over: number, ground = (e: number, n: number): number => this.firm(e, n)): [number[], number[], number[], number[]] {
     const p = spread(l.p, 24), n = p.length / 2, y = new Float64Array(n), out = new Float64Array(n);
-    for (let i = 0; i < n; i++) y[i] = this.firm(p[i * 2]!, p[i * 2 + 1]!);
+    for (let i = 0; i < n; i++) y[i] = ground(p[i * 2]!, p[i * 2 + 1]!);
     // Bridges and tunnels go straight from end to end.
     if (l.m) for (let i = 0; i < n; i++) out[i] = lerp(y[0]!, y[n - 1]!, i / Math.max(1, n - 1));
     else for (let i = 0; i < n; i++) { const r = Math.min(over, i, n - 1 - i); let s = 0; for (let k = i - r; k <= i + r; k++) s += y[k]!; out[i] = s / (2 * r + 1); }
@@ -264,12 +272,79 @@ export class Country {
       for (const r of this.roads) if (meets(r.box, box)) { routes.push(this.route(r)); await pause.take(); }
       return pack({ routes, rivers: this.brooks.filter((b) => meets(b.box, box)).map((b) => this.brook(b)) });
     }
-    const [i, j] = name.slice(1).split('_').map(Number) as [number, number];
+    const fine = name.endsWith('+'), [i, j] = name.slice(1).split('_').map(parseFloat) as [number, number];
     if (name[0] === 'h') return pack({ buildings: await this.settle(i, j, pause) });
-    const e0 = this.e - REACH + i * SIDE, n0 = this.n - REACH + j * SIDE, near = [e0 - 160, n0 - 160, e0 + SIDE + 160, n0 + SIDE + 160], planes = await this.square(e0, n0, pause), routes = [], rivers = [];
+    const e0 = this.e - REACH + i * SIDE, n0 = this.n - REACH + j * SIDE, near = [e0 - 160, n0 - 160, e0 + SIDE + 160, n0 + SIDE + 160], real = land.on ? await this.real(i, j, e0, n0, fine, pause) : null;
+    if (real) return pack(real.header, real.planes);
+    const planes = await this.square(e0, n0, pause), routes = [], rivers = [];
     for (const r of this.roads) if (meets(r.box, near)) { routes.push(this.route(r)); await pause.take(); }
     for (const b of this.brooks) if (meets(b.box, near)) { rivers.push(this.brook(b)); await pause.take(); }
-    return pack({ routes, rivers, park: [], graves: [], lamps: [] }, planes);
+    return pack({ routes, rivers, park: [], graves: [], lamps: [], ...(land.on && { live: { grade: 0, short: true, houses: false } }) }, planes);
+  }
+
+  // ---------------------------------------------------------------- the real thing
+
+  private readonly groups = new Map<string, Promise<Square[]>>();
+  private readonly early = new Map<string, Promise<Square>>();
+  /** A flight begins over the four squares round the middle, so they can be on their way while the rest is made ready. */
+  private ahead(): void {
+    const m = COUNT / 2;
+    for (const j of [m - 1, m]) for (const i of [m - 1, m]) {
+      const w = this.e - REACH + i * SIDE, q = this.n - REACH + j * SIDE, s = land.square(w, q, this.e, this.n, this.around(w, q, SIDE));
+      s.catch(() => undefined);
+      this.early.set(`${i},${j}`, s);
+      void this.group(i, j).catch(() => undefined);
+    }
+  }
+  /** Groups lie on a grid of their own for the whole of Norway, so that country grown round another point asks for the very same ones. */
+  private async group(i: number, j: number): Promise<Square> {
+    const side = SIDE * TILE, x = this.e - REACH + (i + 0.5) * SIDE, y = this.n - REACH + (j + 0.5) * SIDE, w = Math.floor(x / side) * side, q = Math.floor(y / side) * side, key = `${w},${q}`;
+    let g = this.groups.get(key);
+    if (!g) { this.groups.set(key, (g = land.group(w, q, this.e, this.n, this.around(w, q, side)))); g.catch(() => this.groups.delete(key)); if (this.groups.size > 9) this.groups.delete(this.groups.keys().next().value!); }
+    return (await g)[Math.floor((y - q) / SIDE) * TILE + Math.floor((x - w) / SIDE)]!;
+  }
+
+  /** The seed round a part of the land, for where the services have nothing. */
+  private around(west: number, south: number, size: number): Seed {
+    const { nh, heights } = this, i0 = clamp(Math.floor((west - this.west) / H) - 2, 0, nh - 1), j0 = clamp(Math.floor((this.north - south - size) / H) - 2, 0, nh - 1), n = Math.min(Math.ceil(size / H) + 5, nh - Math.max(i0, j0)), h = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) h.set(heights.subarray((j0 + j) * nh + i0, (j0 + j) * nh + i0 + n), j * n);
+    return { h, west: this.west + i0 * H, north: this.north - j0 * H, cell: H, n };
+  }
+
+  /** A square as measured: coarse out towards the horizon, which comes many squares at a time, or fine close by. Null when there is no contact. */
+  private async real(i: number, j: number, e0: number, n0: number, fine: boolean, pause: Pause): Promise<{ header: object; planes: Map<string, Plane> } | null> {
+    let s: Square | null = null, close = fine;
+    if (fine) {
+      const key = `${i},${j}`, early = this.early.get(key);
+      this.early.delete(key);
+      s = await (early ?? land.square(e0, n0, this.e, this.n, this.around(e0, n0, SIDE))).catch((e: unknown) => { console.info('No fine ground:', String(e)); return null; });
+    }
+    if (!s) {
+      close = false;
+      s = await this.group(i, j).catch((e: unknown) => { console.info('No ground from afar:', String(e)); return null; });
+      if (!s) return null;
+    }
+    const planes = new Map(Object.entries(s.planes).filter((p): p is [string, Plane] => !!p[1])), g = planes.get('ground')!, box = [e0 - 24, n0 - 24, e0 + SIDE + 24, n0 + SIDE + 24] as const;
+    const at = (e: number, n: number): number => { const u = clamp(((e - this.e - g.e) / g.side + 0.5) * g.n - 0.5, 0, g.n - 1.001), v = clamp((0.5 - (n - this.n - g.north) / g.side) * g.n - 0.5, 0, g.n - 1.001), a = Math.floor(u), b = Math.floor(v), o = b * g.n + a, d = g.data; return Math.max(0.6, lerp(lerp(d[o]!, d[o + 1]!, u - a), lerp(d[o + g.n]!, d[o + g.n + 1]!, u - a), v - b)); };
+    /** Lines of the coarse map inside the square, on the real ground. */
+    const inside = (p: Float64Array): Float64Array[] => crop(Array.from({ length: p.length / 2 }, (_, k) => [p[k * 2]!, p[k * 2 + 1]!] as const), box).map((q) => Float64Array.from(q.flat()));
+    const routes = s.routes ?? [], rivers = s.rivers ?? [];
+    if (!s.routes) for (const r of this.roads) if (meets(r.box, box)) {
+      for (const [k, p] of inside(r.p).entries()) { const [w, v, q] = r.track ? [3, 20, 0] : ROAD[r.c] ?? ROAD.P!; routes.push({ id: hash2(r.id, i * 64 + j, k), k: r.track ? 'track' : 'road', c: r.track ? 'S' : r.c, w, v, q, one: false, p: this.run({ p, m: r.m }, 2, at) }); }
+      await pause.take();
+    }
+    if (!s.rivers) for (const b of this.brooks) if (meets(b.box, box)) {
+      for (const [k, l] of inside(b.p).entries()) { const p = spread(l, 30), dm = (v: number): number => Math.round(v * 10); rivers.push({ id: hash2(b.id, i * 64 + j, k), w: b.w >= 3 ? 2.6 : b.w >= 2 ? 1.5 : 0.8, p: [pluck(p, 0).map((v) => dm(v - this.e)), pluck(p, 1).map((v) => dm(v - this.n)), Array.from({ length: p.length / 2 }, (_, k) => dm(at(p[k * 2]!, p[k * 2 + 1]!) - 0.3))] }); }
+      await pause.take();
+    }
+    // Which of the houses is the church only the coarse map tells.
+    for (const [e, n, sort] of this.houses) {
+      if (!s.buildings || SORT[sort] !== 'church' || e < e0 || n < n0 || e > e0 + SIDE || n > n0 + SIDE) continue;
+      let best = 60, it: PackedBuilding | null = null;
+      for (const b of s.buildings) { const d = Math.hypot(b[0] / 10 - e + this.e, b[1] / 10 - n + this.n); if (d < best && b[2] * b[3] > 7000 && b[2] * b[3] < 90000) { best = d; it = b; } }
+      if (it) { it.length = 10; it[9] = HOUSE.church[4]; it[8] = Math.max(it[8], 90); it[7] = Math.min(it[7], Math.round(it[8] * 0.6)); }
+    }
+    return { header: { routes, rivers, park: [], graves: [], lamps: [], ...(s.buildings && { buildings: s.buildings }), live: { grade: close ? 2 : 1, short: fine && (!close || !s.routes || !s.rivers || !s.buildings || !s.planes.tall), houses: !!s.buildings } }, planes };
   }
 
   private brook(b: Line & { w: number }): PackHeader['rivers'][number] {

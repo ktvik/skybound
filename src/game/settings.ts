@@ -11,6 +11,7 @@ import { horizonLandscapes, nearLandscapes } from '@/landscapes';
 import { NORWAY, places, sitesFor, START, suits } from '@/maps';
 import { DAYS_IN } from '@/weather/almanac';
 import type { WeatherPlan } from '@/weather/forecast';
+import type { LiveWeather } from '@/weather/live';
 import { weatherKinds } from '@/weather/types';
 import { clamp } from '@/core/math';
 
@@ -31,6 +32,8 @@ export interface Preferences {
   telemetry: boolean;
   /** Points of interest on the overview map. */
   poi: boolean;
+  /** Fetch the real country from the map services while flying. */
+  stream: boolean;
   /** Camera used last. */
   camera: CameraMode;
   /** What to steer with, and the player's own choice of inputs. */
@@ -56,6 +59,8 @@ export interface FlightSetup {
   day: number;
   hour: number;
   weather: WeatherPlan['kind'];
+  /** What was last heard from the forecasters, for live weather. */
+  live?: LiveWeather | null;
   /** Let the weather turn during the flight. */
   changing: boolean;
   /** For weather put together by hand: share of low cloud, its base above the start in m, and rain in mm/h. */
@@ -76,7 +81,7 @@ export const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export interface Records { flights: number; longest: number; farthest: number; closest: number | null }
 
 const defaultPreferences = (): Preferences => ({
-  language: detectLanguage(), quality: 'medium', assist: true, sound: 0.7, units: 'metric', airflow: false, labels: false, telemetry: false, poi: false, camera: 'chase', device: 'auto', bindings: {},
+  language: detectLanguage(), quality: 'medium', assist: true, sound: 0.7, units: 'metric', airflow: false, labels: false, telemetry: false, poi: false, stream: true, camera: 'chase', device: 'auto', bindings: {},
 });
 
 const defaultSetup = (): FlightSetup => ({
@@ -98,7 +103,7 @@ export function normaliseSetup(raw: Partial<FlightSetup>): FlightSetup {
     // Only what can really be flown from there.
     if (s.near === NORWAY) { s.site = ''; s.aloft ??= { agl: craft.cruise.agl, at: null }; s.aloft.at ??= START; }
     else if (s.aloft) { const { sites } = places.get(s.near).survey; if (!sites.some((o) => o.id === s.site)) s.site = sites[0]!.id; }
-    else if (!suits(s.near, craft.launches)) s.near = 'random';
+    else if (!suits(s.near, craft.launches)) { const { sites } = places.get(s.near).survey; s.aloft = { agl: craft.cruise.agl, at: null }; if (!sites.some((o) => o.id === s.site)) s.site = sites[0]!.id; }
     else {
       if (!sitesFor(s.near, s.launch).length) s.launch = craft.launches.find((l) => sitesFor(s.near, l).length)!;
       const open = sitesFor(s.near, s.launch);
@@ -108,7 +113,7 @@ export function normaliseSetup(raw: Partial<FlightSetup>): FlightSetup {
   s.launchOptions = resolveOptions(launches.get(s.launch).options, s.launchOptions);
   if (!nearLandscapes.has(s.near) && !places.has(s.near)) s.near = 'random';
   if (!horizonLandscapes.has(s.horizon)) s.horizon = 'random';
-  if (s.weather !== 'random' && s.weather !== 'custom' && !weatherKinds.includes(s.weather)) s.weather = 'cumulus';
+  if (s.weather !== 'random' && s.weather !== 'custom' && s.weather !== 'live' && !weatherKinds.includes(s.weather)) s.weather = 'cumulus';
   if (!(s.windFrom >= 0 && s.windFrom < 360)) s.windFrom = -1;
   if (s.aloft) s.aloft = { agl: clamp(Number(s.aloft.agl) || 500, ...ALOFT), at: s.aloft.at ?? null };
   s.month = clamp(Math.round(s.month), 1, 12);
@@ -118,7 +123,7 @@ export function normaliseSetup(raw: Partial<FlightSetup>): FlightSetup {
 
 /** What the setup means to the weather. */
 export const planOf = (s: FlightSetup): WeatherPlan => ({
-  month: s.month, day: s.day, hour: s.hour, kind: s.weather, changing: s.changing, seed: s.seed, windFrom: s.windFrom,
+  month: s.month, day: s.day, hour: s.hour, kind: s.weather, live: s.live, changing: s.changing, seed: s.seed, windFrom: s.weather === 'live' ? s.live?.hours[0]?.from ?? s.windFrom : s.windFrom,
   custom: { wind: s.wind, gusts: s.turbulence, thermals: s.thermals, cover: s.cover, depth: 330 + 180 * Math.min(s.rain, 6), rain: s.rain, base: s.base },
 });
 
@@ -129,7 +134,12 @@ export async function loadPreferences(): Promise<Preferences> {
   return p;
 }
 export const savePreferences = (p: Preferences): Promise<void> => storage.save('preferences', p);
-export const loadSetup = async (): Promise<FlightSetup> => normaliseSetup(await storage.load<Partial<FlightSetup>>('setup', {}));
+/** Flights begin in Norway. Made-up country is only for when the maps cannot be read, as when the game is opened straight from a disk. */
+export const loadSetup = async (): Promise<FlightSetup> => {
+  const s = await storage.load<Partial<FlightSetup>>('setup', {});
+  if (location.protocol !== 'file:' && !(s.near && places.has(s.near))) { s.near = 'voss'; s.site = ''; s.aloft = null; }
+  return normaliseSetup(s);
+};
 export const saveSetup = (s: FlightSetup): Promise<void> => storage.save('setup', s);
 export const loadRecords = (): Promise<Record<string, Records>> => storage.load<Record<string, Records>>('records', {});
 export const saveRecords = (r: Record<string, Records>): Promise<void> => storage.save('records', r);

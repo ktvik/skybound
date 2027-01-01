@@ -24,6 +24,9 @@ export interface MapEvents {
   travel(to: Waypoint): void;
   poi(on: boolean): void;
   close(): void;
+  /** Keeps a point as a favourite, or lets go of it, and tells whether it is one. */
+  keep?(p: { e: number; n: number; name: string }): void;
+  kept?(p: { e: number; n: number; name: string }): boolean;
   /** The map is only there to point out where a flight is to begin: takes the place of the first two. */
   begin?(at: { e: number; n: number; name: string }): void;
 }
@@ -64,7 +67,8 @@ export function mapView(source: MapSource, state: MapState, on: MapEvents): HTML
   const travel = h('button', { class: 'secondary', type: 'button', onclick: () => pin && on.travel(toWaypoint()) }, t('map.travel'));
   const clear = h('button', { class: 'secondary', type: 'button', hidden: true, onclick: () => on.waypoint(null) }, t('map.clear'));
   const begin = h('button', { class: 'primary', type: 'button', onclick: () => pin && on.begin!({ e: pin.e, n: pin.n, name: pin.name }) }, t('map.begin'));
-  const sheet = h('div', { class: 'place', 'aria-live': 'polite' }, title, about, times, h('div', { class: 'pair' }, ...(on.begin ? [begin] : [setGoal, clear, travel])));
+  const star = h('button', { class: 'star', type: 'button', hidden: true, onclick: () => { if (pin) { on.keep!(pin); describe(); } } }, icon(ICONS.favourite));
+  const sheet = h('div', { class: 'place', 'aria-live': 'polite' }, h('div', { class: 'named' }, title, star), about, times, h('div', { class: 'pair' }, ...(on.begin ? [begin] : [setGoal, clear, travel])));
   const round = (label: string, path: string, fn: () => void): HTMLElement => h('button', { class: 'round', type: 'button', 'aria-label': label, onclick: fn }, icon(path));
   const root = h('div', { class: 'map', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('map.title') }, canvas,
     h('header', {}, h('h2', {}, t('map.title')), round(t('common.close'), ICONS.close, on.close)),
@@ -80,6 +84,8 @@ export function mapView(source: MapSource, state: MapState, on: MapEvents): HTML
     const same = !!pin && !!state.waypoint && Math.hypot(source.x(pin.e, pin.n) - state.waypoint.x, source.z(pin.e, pin.n) - state.waypoint.z) < 1;
     begin.hidden = !pin; setGoal.hidden = !pin || same; travel.hidden = !pin; clear.hidden = !same;
     (travel as HTMLButtonElement).disabled = !!state.grounded;
+    star.hidden = !pin || !on.keep;
+    if (pin && on.kept) { const held = on.kept(pin); star.setAttribute('aria-pressed', String(held)); star.setAttribute('aria-label', t(held ? 'finder.forget' : 'finder.keep', { name: pin.name || t('map.point') })); }
     if (!pin) { times.hidden = true; title.textContent = t('map.pick'); about.textContent = t(on.begin ? 'map.pickBegin' : source.real ? 'map.pickNote' : 'map.pickMade'); return; }
     source.sample(pin.e, pin.n, probe);
     title.textContent = pin.name || t('map.point');

@@ -11,16 +11,21 @@ import { clamp } from '@/core/math';
 import { randomSeed } from '@/core/random';
 import { storage } from '@/core/storage';
 import { setLanguage, t } from '@/i18n';
-import { GROWN } from '@/maps/common/pack';
+import { GROWN, packs } from '@/maps/common/pack';
+import type { PlaceMap } from '@/maps';
+import { land, sources } from '@/maps/live';
+import { fetchWeather, isFresh, norwegianTime } from '@/weather/live';
+import { finderDialog } from '@/ui/finder';
+import type { Favourite, Favourites } from './favourites';
 import { REACH } from '@/maps/common/country';
-import { NORWAY, placeAt, places } from '@/maps';
+import { geographic, grownName, middleOf, NORWAY, placeAt, places, suits } from '@/maps';
 import { startAloft } from './aloft';
 import { airDialog, bindingsDialog, pauseDialog, resultDialog, settingsDialog, tripDialog } from '@/ui/dialogs';
 import { Hud } from '@/ui/hud';
 import { mapSource } from '@/ui/map/source';
-import { mapView } from '@/ui/map/view';
+import { mapView, type MapEvents } from '@/ui/map/view';
 import { Menu, type MenuEvents } from '@/ui/menu';
-import type { EN } from '@/maps/types';
+import type { EN, Pivot } from '@/maps/types';
 import { World, type WorldQuality } from '@/world/world';
 import { FlightAudio } from './audio';
 import { perf } from './perf';
@@ -49,6 +54,7 @@ export interface GameData {
   setup: FlightSetup;
   records: Record<string, Records>;
   saved: SavedFlight | null;
+  favourites: Favourites;
 }
 
 /** Choices were once shared by all crafts; give each its copy. */
@@ -93,6 +99,14 @@ export class Game {
     this.audio.volume = data.preferences.sound;
     device.choice = data.preferences.device;
     bindings.overrides = data.preferences.bindings = perCraft(data.preferences.bindings);
+    land.on = data.preferences.stream;
+    let known = true;
+    sources.watch(() => {
+      const { usable } = sources;
+      if (usable === known) return;
+      known = usable;
+      if (this.hud && this.world.field.map?.module.pack.startsWith(GROWN)) this.hud.toast(t(usable ? 'live.back' : 'live.lost'), 5);
+    });
     this.report = new WeatherReport(world, this.audio, (text, seconds) => this.hud?.toast(text, seconds));
     this.bindInput();
     renderer.craftScene.onBeforeRender = (_gl, _scene, camera) => world.cull(camera);
@@ -111,7 +125,12 @@ export class Game {
     const world = await World.create(renderer.anisotropy, WORLD_QUALITY[data.preferences.quality]);
     const game = new Game(renderer, world, data);
     perf.enable(data.preferences.telemetry, renderer.gl);
-    await game.build(data.setup, progress);
+    try { await game.build(data.setup, progress); } catch (e) {
+      // The maps cannot be read from here: there is always country of the game's own making.
+      console.warn(e);
+      data.setup = normaliseSetup({ ...data.setup, near: 'random', site: '', aloft: null });
+      await game.build(data.setup, progress);
+    }
     game.showMenu();
     requestAnimationFrame((n) => { game.last = n; game.loop(n); });
     return game;
@@ -120,7 +139,7 @@ export class Game {
   // ---------------------------------------------------------------- building
 
   /** Worlds with the same key are the same. */
-  private keyOf(setup: FlightSetup, pivot?: EN): string {
+  private keyOf(setup: FlightSetup, pivot?: Pivot): string {
     return JSON.stringify([setup.seed, Session.resolveNear(setup), setup.site, setup.month <= 4 || setup.month >= 12, setup.month >= 5 && setup.month <= 10, setup.horizon, setup.launch, setup.launchOptions, pivot]);
   }
 
@@ -136,7 +155,7 @@ export class Game {
       if (fresh) {
         await world.generate({
           seed: setup.seed, near, site: setup.site, launch: setup.launch, month: setup.month, horizon: setup.horizon,
-          launchOptions: { ...setup.launchOptions }, pivot: flight?.pivot && { e: flight.pivot.e, n: flight.pivot.n },
+          launchOptions: { ...setup.launchOptions }, pivot: flight?.pivot && { e: flight.pivot.e, n: flight.pivot.n, ...(flight.pivot.middle && { middle: flight.pivot.middle }) },
         });
         this.worldKey = key;
       }
@@ -204,6 +223,7 @@ export class Game {
       resume: () => void this.resumeSaved(),
       settings: () => this.openSettings(),
       place: (chosen) => void this.choosePlace(chosen),
+      find: (chosen) => this.openFinder(chosen),
       camera: (camera) => this.applyPreferences({ ...this.data.preferences, camera }),
     }, { canResume: !!this.data.saved, records: this.data.records, camera: () => this.data.preferences.camera });
     this.swap(this.menu.element);
@@ -319,6 +339,42 @@ export class Game {
     show();
   }
 
+  /** Where to fly: looked up by postcode or name, a favourite, or a point on the map. */
+  private openFinder(chosen: (where: Partial<FlightSetup>) => void): void {
+    const craft = crafts.get(this.data.setup.craft), inAir = (at: { e: number; n: number; name: string } | null): FlightSetup['aloft'] => ({ agl: this.data.setup.aloft?.agl ?? craft.cruise.agl, at });
+    this.openDialog(finderDialog(this.data.favourites, {
+      close: () => this.closeDialog(),
+      map: () => { this.closeDialog(); void this.choosePlace(({ at, ...where }) => chosen({ ...where, aloft: inAir(at) })); },
+      choose: (f) => {
+        this.closeDialog();
+        if (f.place) { chosen({ near: f.place, site: '', aloft: suits(f.place, craft.launches) ? null : inAir(null) }); return; }
+        const spot = placeAt(f.e, f.n);
+        chosen({ near: spot.near, site: spot.site, aloft: inAir({ ...spot.at, name: f.name }) });
+      },
+    }));
+  }
+
+  /** Live weather is asked for where the flight is, and again when it has grown old. */
+  private async freshen(): Promise<void> {
+    const { setup } = this.menu ? this.data : this.session, { map } = this.world.field;
+    if (setup.weather !== 'live' || this.asking || performance.now() < this.askAgain) return;
+    const p = this.session.craft.body.position, { survey } = map?.module ?? {}, { lat, lon } = map && survey ? geographic(survey.e + map.frame.east(p.x, p.z), survey.n + map.frame.north(p.x, p.z)) : { lat: 60.63, lon: 6.42 };
+    if (isFresh(setup.live, lat, lon)) return;
+    this.asking = true;
+    try {
+      const live = await fetchWeather(lat, lon), now = this.menu ? this.data.setup : this.session.setup;
+      if (now.weather !== 'live' || this.building) return;
+      const next = { ...now, live, ...norwegianTime() };
+      this.data.setup = next;
+      if (!this.menu) this.session.setup = next;
+      void saveSetup(next);
+      this.world.setWeather(planOf(next));
+      this.menu?.refresh(next);
+    } catch (e) { console.info('No live weather:', e); this.askAgain = performance.now() + 60000; } finally { this.asking = false; }
+  }
+  private asking = false;
+  private askAgain = 0;
+
   /** Opened from the menu, to point out where a flight is to begin in the air. */
   private async choosePlace(chosen: Parameters<MenuEvents['place']>[0]): Promise<void> {
     while (this.building || this.rebuildTimer) await new Promise((r) => setTimeout(r, 60));
@@ -327,7 +383,7 @@ export class Game {
     this.openDialog(mapView(mapSource(world, this.worldKey), {
       craft: { x: p.x, y: p.y, z: p.z, course: session.craft.body.heading }, target: world.field.target, waypoint: null, units: this.data.preferences.units, poi: this.data.preferences.poi, grounded: null,
     }, {
-      close: () => this.closeDialog(), waypoint: () => undefined, travel: () => undefined,
+      close: () => this.closeDialog(), waypoint: () => undefined, travel: () => undefined, ...this.keeping(),
       poi: (poi) => this.applyPreferences({ ...this.data.preferences, poi }),
       begin: (at) => {
         this.closeDialog();
@@ -341,6 +397,14 @@ export class Game {
 
   // --------------------------------------------------------------------- map
 
+  /** Lets places be kept as favourites from the map, where the map is of Norway. */
+  private keeping(): Partial<Pick<MapEvents, 'keep' | 'kept'>> {
+    const survey = this.world.field.map?.module.survey;
+    if (!survey) return {};
+    const of = (p: { e: number; n: number; name: string }): Favourite => ({ name: p.name || t('map.point'), e: p.e + survey.e, n: p.n + survey.n });
+    return { keep: (p) => this.data.favourites.toggle(of(p)), kept: (p) => this.data.favourites.has(of(p)) };
+  }
+
   private openMap(): void {
     if (this.mode !== 'flying' || this.building) return;
     this.mode = 'paused';
@@ -352,7 +416,7 @@ export class Game {
       craft: { x: body.position.x, y: body.position.y, z: body.position.z, course: Math.atan2(ahead.x, -ahead.z) },
       target: world.field.target, waypoint: session.waypoint, units: this.data.preferences.units, poi: this.data.preferences.poi, grounded: session.save() && !session.craft.grounded ? null : 'map.takeOff',
     }, {
-      close: back,
+      close: back, ...this.keeping(),
       poi: (poi) => this.applyPreferences({ ...this.data.preferences, poi }),
       waypoint: (w) => { session.waypoint = w; world.mark(w); back(); this.persistFlight(); if (w) this.hud?.toast(t('map.setTo'), 3); },
       travel: (to) => void this.travel(to, source.real ? { e: source.e(to.x, to.z), n: source.n(to.x, to.z) } : null),
@@ -388,7 +452,10 @@ export class Game {
     const { survey, pack } = map.module, e = map.frame.east(to.x, to.z), n = map.frame.north(to.x, to.z), spot = placeAt(e + survey.e, n + survey.n, pack), same = spot.near === NORWAY ? pack.startsWith(GROWN) && Math.max(Math.abs(e), Math.abs(n)) < REACH - EDGE - 2000 : places.get(spot.near).pack === pack;
     if (same && !(spot.near === NORWAY && agl !== null && Math.hypot(to.x, to.z) > NEAR)) return null;
     const next = normaliseSetup({ ...setup, near: spot.near, site: spot.site, aloft: { agl: Math.max(150, agl ?? this.session.agl), at: { ...spot.at, name: to.name } } });
-    return { ...planCrossing(saved, next, map, to, agl), setup: next };
+    const trip = planCrossing(saved, next, map, to, agl), m = this.ahead;
+    // Country that was grown on the way here does, if its middle is near enough.
+    if (m && spot.near === NORWAY && Math.max(Math.abs(m.e - spot.at.e), Math.abs(m.n - spot.at.n)) < 8000) trip.pivot!.middle = m;
+    return { ...trip, setup: next };
   }
 
   /** Flies on into the next map when the one below runs out, or when a detailed one begins. */
@@ -396,6 +463,7 @@ export class Game {
     const { session, world } = this, { map } = world.field;
     if (!map || this.building || session.result) return;
     const p = session.craft.body.position, out = Math.max(Math.abs(map.frame.east(p.x, p.z)), Math.abs(map.frame.north(p.x, p.z))), grown = map.module.pack.startsWith(GROWN);
+    if (grown && out > REACH - EDGE - 7000) this.growAhead(map, p);
     if (!grown && out < map.reach + 1200) return;
     const saved = session.save(), trip = saved && this.crossing(saved, { x: p.x, z: p.z, name: '' }, null);
     if (!trip) return;
@@ -411,7 +479,20 @@ export class Game {
     this.enterFlight();
     this.persistFlight();
   }
+  /** Some minutes before the country below runs out, the next piece of it is grown in the background, round where we will be by then. */
+  private growAhead(map: PlaceMap, p: { x: number; z: number }): void {
+    const { velocity: v } = this.session.craft.body, e = map.frame.east(p.x, p.z), n = map.frame.north(p.x, p.z), de = map.frame.east(p.x + v.x, p.z + v.z) - e, dn = map.frame.north(p.x + v.x, p.z + v.z) - n, edge = REACH - EDGE - 2000;
+    // Seconds until one of the edges is reached.
+    const until = Math.min(...([[e, de], [n, dn]] as const).map(([a, d]) => (Math.abs(d) < 0.5 ? Infinity : Math.max(0, (edge * Math.sign(d) - a) / d))));
+    if (until > 420) return;
+    const { survey } = map.module, at = middleOf({ e: survey.e + e + de * until, n: survey.n + n + dn * until });
+    if (this.ahead && Math.max(Math.abs(this.ahead.e - at.e), Math.abs(this.ahead.n - at.n)) < 6000) return;
+    this.ahead = at;
+    void packs.prepare(grownName(at)).catch((x: unknown) => { console.info('Nothing grown ahead:', x); this.ahead = null; });
+  }
+  private ahead: EN | null = null;
   private nextLook = 2;
+  private nextAsk = 0;
 
   private async restart(wanted: FlightSetup): Promise<void> {
     if (this.building) return;
@@ -480,6 +561,7 @@ export class Game {
     this.audio.volume = p.sound;
     this.world.assist = p.assist;
     labels.on = p.labels;
+    land.on = p.stream;
     perf.enable(p.telemetry, this.renderer.gl);
     this.session.setAssist(p.assist);
     if (old.airflow !== p.airflow) this.showAirflow();
@@ -587,6 +669,7 @@ export class Game {
     const flying = this.mode === 'flying' || this.mode === 'result';
     if (flying) session.update(dt);
     if (flying && (this.nextLook -= dt) < 0) { this.nextLook = 2; void this.cross(); }
+    if ((flying || this.mode === 'menu') && !this.building && (this.nextAsk -= dt) < 0) { this.nextAsk = 1; void this.freshen(); }
     const portrait = window.innerWidth < window.innerHeight;
     const cover = this.menu ? this.menu.coverage : this.hud ? this.hud.coverage * (portrait ? 0.75 : 0.45) : 0;
     // Looking out of a helmet the picture stays nearer the middle, so its brow and chin both show.
@@ -609,7 +692,6 @@ export class Game {
     }
     if (!draw) return;
     world.focus(session.craft.object.position, rig.mode !== 'pilot' || rig.showcase);
-    world.density = renderer.spare;
     world.update(this.mode === 'paused' ? 0 : dt, renderer.camera.position, session.craft.object.position, session.craft.size * 0.45, this.mode === 'flying');
     this.report.update(dt, this.mode === 'flying' ? session.stats.time : null);
     renderer.visor.time = (renderer.visor.time + dt) % 3600;

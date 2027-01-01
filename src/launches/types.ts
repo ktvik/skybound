@@ -15,6 +15,8 @@ export interface Landform {
   targetDistance: number;
   /** Fixed landing field instead of a searched one, e.g. the home runway. */
   targetAt?: { x: number; z: number };
+  /** Nothing is levelled round the target: it is only a spot on the ground, which may get better known later. */
+  asFound?: boolean;
   /** Real ground: level only the landing field itself. */
   real?: boolean;
   /** Mown runway, if any. */

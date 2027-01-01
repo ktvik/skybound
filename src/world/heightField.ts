@@ -116,7 +116,7 @@ export class HeightField {
       const t = this.target as LandingTarget | undefined;
       if (t) {
         const d = Math.hypot(x - t.x, z - t.z);
-        if (this.landform.real) { if (d < 60 && !this.landform.strip) h = lerp(t.y, h, smoothstep(20, 60, d)); }
+        if (this.landform.real) { if (d < 60 && !this.landform.strip && !this.landform.asFound) h = lerp(t.y, h, smoothstep(20, 60, d)); }
         else if (d < 260) h = lerp(t.y, h, smoothstep(70, 260, d));
       }
     }

@@ -5,11 +5,12 @@ import type { Overrides } from '@/controls/bindings';
 import type { DeviceChoice } from '@/controls/device';
 import { bindingFields, type BindingView } from './bindingsDialog';
 import { timeFields, weatherFields } from './air';
+import { contactFields } from './contact';
 import { h, icon, ICONS } from './dom';
 import { segment, select, slider } from './menu';
 import * as units from './units';
 
-const shell = (title: string, close: (() => void) | null, ...body: (Node | null)[]): HTMLElement =>
+export const shell = (title: string, close: (() => void) | null, ...body: (Node | null)[]): HTMLElement =>
   h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'card' },
       h('header', {}, h('h2', {}, title), close && h('button', { class: 'round', type: 'button', 'aria-label': t('common.close'), onclick: close }, icon(ICONS.close))),
@@ -32,6 +33,11 @@ export function settingsDialog(p: Preferences, change: (p: Preferences) => void,
       segment(t('settings.units'), [{ value: 'metric', label: t('units.metric') }, { value: 'aviation', label: t('units.aviation') }], p.units, (v) => set({ units: v as Preferences['units'] })),
       segment(t('settings.labels'), yes, p.labels ? '1' : '0', (v) => set({ labels: v === '1' })),
       slider('sound', t('settings.sound'), Math.round(p.sound * 100), 0, 100, 5, '%', (v) => set({ sound: v / 100 })),
+      h('h3', {}, t('contact.title')),
+      segment(t('settings.stream'), yes, p.stream ? '1' : '0', (v) => set({ stream: v === '1' })),
+      h('p', { class: 'note' }, t('settings.streamNote')),
+      contactFields(),
+      h('h3', {}, t('settings.faults')),
       segment(t('settings.telemetry'), yes, p.telemetry ? '1' : '0', (v) => set({ telemetry: v === '1' })),
       h('p', { class: 'note' }, t('settings.telemetryNote')),
       h('p', { class: 'note' }, t('settings.credits')),

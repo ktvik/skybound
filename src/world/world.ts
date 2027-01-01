@@ -155,11 +155,12 @@ export class World {
     if (field.map?.header.tiles) {
       this.squares = new Squares(ctx, this.scenery.local, spec.seed, {
         ground: (touches) => { this.terrain?.refresh(touches); this.trees?.refresh(touches); this.groundCover?.refresh(touches); this.relief.refresh(); },
-        added: (o) => this.shadow.tag(o),
-        laid: (square, here) => this.builder.lay(square, here),
+        added: (o) => this.shadow.tag(o), patched: (p) => this.builder.patch(p),
+        laid: (square, here, pack) => this.builder.lay(square, here, pack),
       });
       this.scene.add(this.squares.group);
       await this.squares.settle(ORIGIN);
+      if (field.landform.asFound) { field.target.y = field.top(field.target.x, field.target.z); this.home = field.height(0, 0); this.windsock.object.position.y = field.height(wx, t.z); }
     }
     this.charts.reset(field, this.weather.heading);
     field.waves = (x, z) => this.sea.at(x, z).height;
@@ -299,9 +300,6 @@ export class World {
   obstacle(p: THREE.Vector3, radius: number): Obstacle | null {
     return this.trees!.hit(p, radius) ? 'tree' : this.props!.hit(p, radius) || this.scenery.hit(p, radius) || this.squares?.hit(p, radius) ? 'building' : null;
   }
-
-  /** Fewer trees close by when time is short, 0..1. */
-  set density(s: number) { if (this.trees) this.trees.density = s; }
 
   /** Keeps trees from blocking the camera's view of the craft. */
   focus(p: THREE.Vector3, on: boolean): void { this.trees!.craft.value.set(p.x, p.y, p.z, on ? 1 : 0); }

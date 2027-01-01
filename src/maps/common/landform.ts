@@ -19,7 +19,7 @@ export const siteLandform = (frame: Frame, launch: string): LandformFactory => (
       clearing: (x, z) => smoothstep(w + 45, w + 20, Math.abs(x)) * smoothstep(half + 260, half + 120, Math.abs(z - cz)),
     };
   }
-  if (launch === 'planeDrop') return { ...common, targetAt: landing ?? { x: 0, z: 0 }, apply: (_x, _z, h) => h, clearing: () => 0 };
+  if (launch === 'planeDrop') return { ...common, asFound: !landing, targetAt: landing ?? { x: 0, z: 0 }, apply: (_x, _z, h) => h, clearing: () => 0 };
   if (launch === 'meadow') {
     const level = base(0, 0);
     return { ...common, targetAt: landing ?? { x: 0, z: 900 }, apply: (x, z, h) => lerp(level, h, smoothstep(34, 110, Math.hypot(x, z - 10))), mown: { x: 0, z: 9, radius: 24 }, clearing: (x, z) => smoothstep(80, 55, Math.hypot(x, z - 10)) };

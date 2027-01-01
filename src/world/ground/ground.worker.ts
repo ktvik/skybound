@@ -1,7 +1,7 @@
 /** Builds chunks of terrain beside the game, from its own copy of the same ground. */
 import { readWith } from '@/core/bytes';
 import { whole } from '@/core/slices';
-import { packs } from '@/maps/common/pack';
+import { packs, type Pack } from '@/maps/common/pack';
 import { BendWork } from '../sea/bendWork';
 import { chunkData, fillChunk } from './chunk';
 import { groundwork, type Groundwork } from './groundwork';
@@ -16,6 +16,13 @@ readWith((url) => new Promise((done, fail) => {
   const all = waiting.get(url);
   if (all) all.push({ done, fail }); else { waiting.set(url, [{ done, fail }]); post({ kind: 'bytes', url }); }
 }));
+
+// Grown country is fetched as one flies, so there can only be one of it: the page's.
+const bases = new Map<string, { done(p: Pack): void; fail(e: Error): void }>();
+packs.elsewhere = {
+  load: (id) => new Promise((done, fail) => { bases.set(id, { done, fail }); post({ kind: 'base', id }); }),
+  piece: () => Promise.reject(new Error('Squares come with the order to lay them')),
+};
 
 let epoch = -1, ground: Groundwork | null = null, bends = new BendWork();
 
@@ -38,7 +45,7 @@ async function bend(m: Extract<ToWorker, { kind: 'bend' }>): Promise<void> {
 }
 
 async function obey(m: ToWorker): Promise<void> {
-  if (m.kind === 'bytes') return;
+  if (m.kind === 'bytes' || m.kind === 'base') return;
   if (m.kind === 'open') {
     ground = null; epoch = m.epoch; bends = new BendWork();
     const made = await groundwork(m.spec);
@@ -55,7 +62,8 @@ async function obey(m: ToWorker): Promise<void> {
   if (m.kind === 'chunk') {
     const t = performance.now(), out = chunkData(m.spare), [lo, hi] = fillChunk(field, m.x, m.z, m.size, out);
     post({ kind: 'chunk', epoch, order: m.order, lo, hi, ms: performance.now() - t, data: out.buffer }, [out.buffer]);
-  } else if (m.here) whole(laySquare(map!, field.features, m.square, await packs.piece(map!.module.pack, map!.file(m.square))));
+  } else if (m.kind === 'patch') map!.patch(m.plane);
+  else if (m.here) whole(laySquare(map!, field.features, m.square, m.pack ?? await packs.piece(map!.module.pack, map!.file(m.square))));
   else liftSquare(map!, field.features, m.square);
 }
 
@@ -66,6 +74,12 @@ self.onmessage = ({ data: m }: MessageEvent<ToWorker>): void => {
     waiting.delete(m.url);
     // Each gets what it can keep; there is hardly ever more than one.
     all.forEach((w, i) => (m.data ? w.done(i ? m.data.slice(0) : m.data) : w.fail(new Error(`${m.url} could not be read`))));
+    return;
+  }
+  if (m.kind === 'base') {
+    const w = bases.get(m.id);
+    bases.delete(m.id);
+    if (m.pack) w?.done(m.pack); else w?.fail(new Error(`${m.id} could not be grown`));
     return;
   }
   last = last.then(() => obey(m)).catch((e: unknown) => {

@@ -38,8 +38,6 @@ export class Renderer {
   private readonly ahead = new THREE.Vector3();
   /** Lowered when frames run long. */
   private readonly balance = new Balance();
-  /** How much of the sharpness is kept, 0..1: a measure of the time there is. */
-  get spare(): number { return Math.min(1, Math.max(0, (this.balance.now.picture - 0.6) / 0.4)); }
   /** What a trial leaves out just now, '' for nothing; see `trials.ts`. */
   private without = '';
   leave(name: string): void { this.without = name; this.resize(); }

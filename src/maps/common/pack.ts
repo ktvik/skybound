@@ -59,6 +59,8 @@ export interface PackHeader {
   pistes: { kind: 'downhill' | 'nordic'; lit: boolean; p: [number[], number[]] }[];
   /** Set when ground, roads, streams and houses lie in files of their own, one per square; see tools/maps/tiles.py. */
   tiles?: { side: number; count: number; group: number };
+  /** How well the ground of a square of country on the way is known: 0 made up between coarse points, 1 measured, coarse, 2 measured, fine. `short` when something could not be had and may be asked for again. */
+  live?: { grade: 0 | 1 | 2; short: boolean; /** The buildings are all there are in the square. */ houses: boolean };
   piers: { kind: string; area: boolean; float: boolean; /** No small boats lie here. */ bare?: boolean; p: number[] }[];
 }
 
@@ -118,11 +120,13 @@ export const GROWN = 'norge@';
 
 /** Packs that lie beside the game. Only the last is kept: a map takes some forty megabytes when unpacked. */
 class BundledPacks implements PackSource {
+  /** Grown country is the same for everybody only if one grows it: a worker gets it from the page. */
+  elsewhere: PackSource | null = null;
   private last: { id: string; pack: Promise<Pack> } | null = null;
   /** The latest squares: the one with the take-off is asked for twice at the start of a flight. */
   private readonly recent = new Map<string, Promise<Pack>>();
   piece(id: string, name: string): Promise<Pack> {
-    if (id.startsWith(GROWN)) return this.grown(id).then((c) => c.piece(name));
+    if (id.startsWith(GROWN)) return this.elsewhere?.piece(id, name) ?? this.grown(id).then((c) => c.piece(name));
     const key = `${id}/${name}`, held = this.recent.get(key);
     if (held) return held;
     const pack = openPack(`./maps/${key}.bin`);
@@ -133,21 +137,26 @@ class BundledPacks implements PackSource {
   }
   /** Country grown from the coarse map of Norway round the point its name tells. Loaded when it is first wanted. */
   private grown(id: string): Promise<Country> {
-    if (this.country?.id !== id) {
-      const [e, n] = id.slice(GROWN.length).split('_').map(Number) as [number, number], c = import('./country').then((m) => m.Country.open(e, n));
-      this.country = { id, c };
-      c.catch(() => { if (this.country?.id === id) this.country = null; });
+    let c = this.countries.get(id);
+    if (!c) {
+      const [e, n] = id.slice(GROWN.length).split('_').map(Number) as [number, number];
+      this.countries.set(id, (c = import('./country').then((m) => m.Country.open(e, n))));
+      c.catch(() => this.countries.delete(id));
+      // The one below us, and the one we are on the way to.
+      if (this.countries.size > 2) this.countries.delete(this.countries.keys().next().value!);
     }
-    return this.country!.c;
+    return c;
   }
-  private country: { id: string; c: Promise<Country> } | null = null;
+  private readonly countries = new Map<string, Promise<Country>>();
+  /** Has country grown ahead of need. */
+  async prepare(id: string): Promise<void> { await (await this.grown(id)).base(); }
   load(id: string): Promise<Pack> {
     if (this.last?.id !== id) {
-      const pack = id.startsWith(GROWN) ? this.grown(id).then((c) => c.base()) : openPack(`./maps/${id}.bin`);
+      const pack = id.startsWith(GROWN) ? this.elsewhere?.load(id) ?? this.grown(id).then((c) => c.base()) : openPack(`./maps/${id}.bin`);
       this.last = { id, pack };
       pack.catch(() => { if (this.last?.id === id) this.last = null; });
     }
     return this.last!.pack;
   }
 }
-export const packs: PackSource = new BundledPacks();
+export const packs = new BundledPacks();

@@ -1,4 +1,5 @@
 import { borrow, lend } from '@/core/bytes';
+import { packs, type Pack, type Plane } from '@/maps/common/pack';
 import type { BendAnswer, BendSolver } from '../sea/bendField';
 import type { GroundSpec } from './groundwork';
 import type { FromWorker, ToWorker } from './messages';
@@ -35,7 +36,9 @@ export class GroundBuilder {
   private send(m: ToWorker, move: Transferable[] = []): void { this.worker?.postMessage(m, move); }
 
   open(spec: GroundSpec): void { this.drop(); this.send({ kind: 'open', epoch: this.epoch, spec }); }
-  lay(square: number, here: boolean): void { this.send({ kind: 'lay', epoch: this.epoch, square, here }); }
+  lay(square: number, here: boolean, pack?: Pack): void { this.send({ kind: 'lay', epoch: this.epoch, square, here, pack }); }
+
+  patch(plane: Plane): void { this.send({ kind: 'patch', epoch: this.epoch, plane }); }
 
   /** Orders a chunk. `done` gets null if it will not come after all. */
   chunk(x: number, z: number, size: number, done: (b: Built | null) => void): void {
@@ -73,6 +76,7 @@ export class GroundBuilder {
       void borrow(m.url).then((data) => this.send({ kind: 'bytes', url: m.url, data }, [data]), () => this.send({ kind: 'bytes', url: m.url, data: null }));
       return;
     }
+    if (m.kind === 'base') { void packs.load(m.id).then((pack) => this.send({ kind: 'base', id: m.id, pack }), () => this.send({ kind: 'base', id: m.id, pack: null })); return; }
     if (m.kind === 'chunk') {
       this.spent += m.ms; this.made++;
       const done = this.orders.get(m.order);

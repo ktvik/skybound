@@ -18,6 +18,8 @@ export interface MenuEvents {
   resume(): void;
   settings(): void;
   camera(mode: CameraMode): void;
+  /** Lets the player look for a place, or take one of the favourites. */
+  find(chosen: (where: Partial<FlightSetup>) => void): void;
   /** Lets the player point out a place on the map. */
   place(chosen: (where: Pick<FlightSetup, 'near' | 'site'> & { at: { e: number; n: number; name: string } }) => void): void;
 }
@@ -44,6 +46,9 @@ export class Menu {
     this.element.querySelector('.warning')?.remove();
     this.element.querySelector('.start')?.before(h('p', { class: 'warning', role: 'alert' }, text));
   }
+
+  /** Takes over what the game has found out meanwhile, without asking for anything to be built. */
+  refresh(setup: FlightSetup): void { this.setup = setup; const top = this.element.querySelector('.scroll')?.scrollTop ?? 0; this.render(); this.showChosen(); this.element.querySelector('.scroll')!.scrollTop = top; }
 
   private update(patch: Partial<FlightSetup>): void {
     const old = this.setup, next = (this.setup = normaliseSetup({ ...old, ...patch }));
@@ -85,11 +90,9 @@ export class Menu {
     }));
     fields.append(...this.options(craft.options, s.craftOptions, (craftOptions) => this.update({ craftOptions })));
     const ways = place ? craft.launches.filter((l) => sitesFor(place, l).length > 0) : craft.launches;
-    const near = select('near', t('menu.landscape'), [{ value: 'random', label: t('menu.random') }], s.near, (v) => this.update({ near: v }), [
-      { label: t('menu.places'), choices: places.list.filter((p) => p.id === NORWAY || s.aloft || suits(p.id, craft.launches) || p.id === place).map((p) => ({ value: p.id, label: t(`place.${p.id}`) })) },
-      { label: t('menu.madeUp'), choices: nearLandscapes.list.map((l) => ({ value: l.id, label: t(`landscape.near.${l.id}`) })) },
-    ]);
-    if (place === NORWAY) fields.append(near); else if (place) fields.append(h('div', { class: 'pair' }, near, select('site', t('menu.site'), (s.aloft ? places.get(place).survey.sites : sitesFor(place, s.launch)).map((o) => ({ value: o.id, label: t(`site.${o.id}`) })), s.site, (site) => this.update({ site }))));
+    // Where to fly: looked up, a favourite, or a point on the map.
+    const where = s.near === NORWAY ? s.aloft?.at?.name || t('map.point') : place ? t(`place.${place}`) : t('menu.madeUp'), near = h('div', { class: 'field' }, h('span', {}, t('finder.title')), h('button', { class: 'where', type: 'button', onclick: () => this.events.find((patch) => this.update(patch)) }, icon(ICONS.search), h('strong', {}, where)));
+    if (place && place !== NORWAY) fields.append(near, select('site', t('menu.site'), (s.aloft ? places.get(place).survey.sites : sitesFor(place, s.launch)).map((o) => ({ value: o.id, label: t(`site.${o.id}`) })), s.site, (site) => this.update({ site }))); else fields.append(near);
     if (off.length) fields.append(h('p', { class: 'about sun' }, t('menu.unsuited', { place: t(`place.${place}`), crafts: off.map((c) => t(`craft.${c.id}.name`).toLowerCase()).join(', ') })));
     fields.append(segment(t('menu.launch'), [...ways.map((id) => ({ value: id, label: t(`launch.${id}.name`) })), { value: 'aloft', label: t('menu.aloft') }], s.aloft ? 'aloft' : s.launch,
       (launch) => this.update(launch === 'aloft' ? { aloft: { agl: craft.cruise.agl, at: null } } : { launch, launchOptions: launch === s.launch ? s.launchOptions : {}, aloft: null })));
@@ -103,10 +106,10 @@ export class Menu {
 
     const named = (prefix: string, ids: string[]): Choice[] => [{ value: 'random', label: t('menu.random') }, ...ids.map((id) => ({ value: id, label: t(`${prefix}.${id}`) }))];
     fields.append(
-      ...(place ? [] : [h('div', { class: 'pair' }, near,
+      ...(place ? [] : [h('div', { class: 'pair' }, select('near', t('menu.landscape'), named('landscape.near', nearLandscapes.list.map((l) => l.id)), s.near, (v) => this.update({ near: v })),
         select('horizon', t('menu.horizon'), named('landscape.horizon', horizonLandscapes.list.map((l) => l.id)), s.horizon, (horizon) => this.update({ horizon })))]),
       ...timeFields(s, (p) => this.update(p)),
-      ...weatherFields(s, (p) => this.update(p), h('div', { class: 'field' }, h('span', {}, t('menu.world')),
+      ...weatherFields(s, (p) => this.update(p), place ? null : h('div', { class: 'field' }, h('span', {}, t('menu.world')),
         h('button', { class: 'plain', type: 'button', onclick: () => this.update({ seed: randomSeed() }) }, icon(ICONS.dice), t('menu.newWorld')))),
     );
     if (record) fields.append(h('p', { class: 'record' }, t('menu.record', {

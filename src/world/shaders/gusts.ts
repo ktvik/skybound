@@ -27,8 +27,7 @@ uniform vec3 uGust;
 /** Strength of the gust at a spot, 0..1. */
 float gustAt(vec2 p) {
   vec2 q = p - uGust.xy;
-  // Fronts are wider across the wind than along it.
-  q = vec2(dot(q, uAir.xy), dot(q, vec2(-uAir.y, uAir.x)) * .55);
+  // Never turned after the wind: so far out, the least change of its direction would throw the whole field about.
   return vnoise(q / 74.) * .68 + vnoise(q / 23. + 7.3) * .32;
 }
 /** Wind among the trees at a spot, m/s. */

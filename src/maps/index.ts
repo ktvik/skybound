@@ -10,9 +10,9 @@ import { PlaceMap } from './common/map';
 import { GROWN, packs } from './common/pack';
 import { REACH } from './common/country';
 import type { Timetable } from './common/timetable';
-import type { EN, MapLook, PlaceModule, Site, Survey } from './types';
+import type { EN, Pivot, MapLook, PlaceModule, Site, Survey } from './types';
 
-const looks = import.meta.glob<MapLook>('./*/index.ts', { eager: true, import: 'default' });
+const looks = import.meta.glob<MapLook>(['./*/index.ts', '!./live/**'], { eager: true, import: 'default' });
 const surveys = import.meta.glob<Survey>('./*/survey.json', { eager: true, import: 'default' });
 const timetables = import.meta.glob<Timetable>(['./*/timetable.ts', '!./common/**'], { eager: true, import: 'default' });
 const landmarks = import.meta.glob<Landmark>('./*/landmarks/*.ts', { eager: true, import: 'default' });
@@ -38,7 +38,8 @@ export const suits = (place: string, launches: readonly string[]): boolean => la
 
 /** The take-off and the landing field are levelled when the country is made, so the exact ground there must be known by then. */
 async function layStart(map: PlaceMap, site: Site): Promise<void> {
-  if (!map.header.tiles) return;
+  // In grown country nothing is levelled.
+  if (!map.header.tiles || map.module.pack.startsWith(GROWN)) return;
   const squares = new Set<number>(), around = (p: EN, r: number): void => { for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) squares.add(map.square(p.e + a, p.n + b)); };
   around(site, 150 + (site.strip?.length ?? 0));
   if (site.landing) around(site.landing, 150);
@@ -50,19 +51,23 @@ export const START: EN & { name: string } = { e: 146009, n: 6851895, name: 'Gald
 /** Middles of grown country lie on whole cells of the seed. */
 const RASTER = 3840;
 
+/** Middle of the country that is grown for a point, and what it is called. */
+export const middleOf = (p: EN): EN => ({ e: Math.round(p.e / RASTER) * RASTER, n: Math.round(p.n / RASTER) * RASTER });
+export const grownName = (m: EN): string => `${GROWN}${m.e}_${m.n}`;
+
 /** The module for country grown round a point. */
-function wilds(p: EN): PlaceModule {
-  const e = Math.round(p.e / RASTER) * RASTER, n = Math.round(p.n / RASTER) * RASTER, { lat, lon } = geographic(p.e, p.n), base = places.get(NORWAY), far = Math.max(0, lat - 60);
+function wilds(p: EN & { middle?: EN }): PlaceModule {
+  const { e, n } = p.middle ?? middleOf(p), { lat, lon } = geographic(p.e, p.n), base = places.get(NORWAY), far = Math.max(0, lat - 60);
   // The tree line sinks towards the north.
   const bare = Math.max(320, 1130 - far * 88);
   return {
-    ...base, pack: `${GROWN}${e}_${n}`, bare, birch: bare * 0.6, snowline: Math.max(900, 1680 - far * 78),
+    ...base, pack: grownName({ e, n }), bare, birch: bare * 0.82, snowline: Math.max(900, 1680 - far * 78),
     survey: { e, n, side: REACH * 2, lat, lon, north: Math.atan(Math.tan((15 - lon) * DEG) * Math.sin(lat * DEG)) / DEG, sites: [{ id: '', e: p.e - e, n: p.n - n, y: 0, heading: 0, launches: [] }] },
   };
 }
 
 /** Latitude and longitude of a point in UTM zone 33, good to some metres. */
-function geographic(e: number, n: number): { lat: number; lon: number } {
+export function geographic(e: number, n: number): { lat: number; lon: number } {
   const a = 6378137, f = 1 / 298.257222, e2 = f * (2 - f), k = 0.9996, m = n / k, mu = m / (a * (1 - e2 / 4 - (3 * e2 * e2) / 64)), q = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
   const p = mu + (1.5 * q - (27 * q ** 3) / 32) * Math.sin(2 * mu) + ((21 * q * q) / 16) * Math.sin(4 * mu) + ((151 * q ** 3) / 96) * Math.sin(6 * mu);
   const s = Math.sin(p), c = Math.cos(p), t = Math.tan(p) ** 2, h = (e2 / (1 - e2)) * c * c, N = a / Math.sqrt(1 - e2 * s * s), R = (a * (1 - e2)) / (1 - e2 * s * s) ** 1.5, d = (e - 500000) / (N * k);
@@ -88,7 +93,7 @@ export function placeAt(e: number, n: number, prefer = '', margin = MARGIN): Spo
 }
 
 /** Loads the map and turns it into a landscape that a launch can use like any other. */
-export async function openPlace(id: string, siteId: string, launch: string, pivot?: EN): Promise<{ landscape: Landscape; landform: LandformFactory; home: { x: number; z: number }; survey: Survey }> {
+export async function openPlace(id: string, siteId: string, launch: string, pivot?: Pivot): Promise<{ landscape: Landscape; landform: LandformFactory; home: { x: number; z: number }; survey: Survey }> {
   const grown = id === NORWAY, module = grown ? wilds(pivot ?? START) : places.get(id), { survey } = module, options = grown ? survey.sites : sitesFor(id, launch), site = options.find((s) => s.id === siteId) ?? options[0] ?? survey.sites.find((s) => s.id === siteId) ?? survey.sites[0]!;
   // Over open country there is no take-off to level the ground for.
   if (grown || !options.length) launch = 'planeDrop';

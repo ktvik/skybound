@@ -3,11 +3,11 @@ import { hash2, mulberry32, pick, type Rng } from '@/core/random';
 import { horizonLandscapes, nearLandscapes, type Landscape } from '@/landscapes';
 import { landformOf } from '@/launches/landforms';
 import { openPlace, places } from '@/maps';
-import type { EN } from '@/maps/types';
+import type { Pivot } from '@/maps/types';
 import { HeightField } from '../heightField';
 
 /** All that decides the shape of the ground. Plain data, so it can be sent to a worker. */
-export interface GroundSpec { seed: number; near: string; site: string; launch: string; launchOptions: OptionValues; horizon: string; /** Where the origin lies, when it is not the take-off. */ pivot?: EN }
+export interface GroundSpec { seed: number; near: string; site: string; launch: string; launchOptions: OptionValues; horizon: string; /** Where the origin lies, when it is not the take-off. */ pivot?: Pivot }
 
 export interface Groundwork {
   place: Awaited<ReturnType<typeof openPlace>> | null;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { PlaceMap } from '@/maps';
-import type { EN } from '@/maps/types';
+import type { EN, Pivot } from '@/maps/types';
 import type { Weather } from '@/flight/weather';
 import type { HeightField } from '@/world/heightField';
 import type { SavedFlight, Waypoint } from './session';
@@ -17,7 +17,7 @@ export const EDGE = 9500;
 export interface Trip {
   /** What to fly with over there, when it is another map. */
   setup?: FlightSetup;
-  pivot?: EN;
+  pivot?: Pivot;
   /** The flight as it goes on over there. Ask once that country is built. */
   make(field: HeightField, weather: Weather): SavedFlight;
 }

@@ -4,58 +4,51 @@ import speciesJson from '@/assets/trees/trees.json';
 import { loadTexture } from '@/core/assets';
 import { clamp, smoothstep } from '@/core/math';
 import { hash2, mulberry32 } from '@/core/random';
+import type { Slices } from '@/core/slices';
 import type { Landscape, Surface } from '@/landscapes';
 import type { HeightField } from '../heightField';
-import { crownMaterial, shadowMaterial } from './materials';
+import { DARK, STILL, crownMaterial, shadowMaterial } from './materials';
 import { Stands } from './stands';
-import { TreeTier, type Tree } from './tier';
+import { TreeCell, type Seen, type Tree } from './cell';
 
-const CELL = 160;
-/** Trees per cell edge at full density: made-up woods, and scanned ones. */
-const SIDE = 8, SIDE_REAL = 12;
-/** Close by, more trees come up between these: side of a cell, m, and trees along it. */
-const NEAR_CELL = 60, NEAR_SIDE = 9;
+const CELL = 320;
+/** Trees along the edge of a cell at full density: made-up woods, scanned ones, and those that fill a wood up between them. */
+const SIDE = 16, SIDE_REAL = 24, SIDE_FILL = 52;
 /** Final height in metres per species (the pine and olive scans are young trees). */
 const HEIGHT = [19, 15, 14, 13, 8];
 /** Solid crown radius relative to frame size. */
 const CROWN = [0.2, 0.19, 0.2, 0.36, 0.36];
 
 /**
- * Forests drawn as camera-facing impostors. The atlas holds each scanned tree seen
- * from four elevations, so crowns look right from the side and from above.
+ * Forests drawn as pictures of scanned trees. The atlas holds each tree seen from four elevations.
  *
- * How closely they stand is the wood's own affair, see `stands.ts`. How many of them are drawn goes with the distance: every other tree of a wood is seen as far as there are trees, the ones between
- * them about half as far, and close to the camera young and full-grown trees fill it up to what a wood really holds.
+ * How closely they stand is the wood's own affair, see `stands.ts`. All trees are drawn close by and a quarter of them very far out, so that
+ * there is never an empty hill where a wood turns up later. Those between are left out one by one where they are a few dots high. Trees
+ * never grow, turn or jump: where they are one sees them, they are there.
  */
 export class Trees {
   readonly mesh = new THREE.Group();
-  private readonly wide: TreeTier;
-  private readonly between: TreeTier;
-  private readonly near: TreeTier;
-  private readonly tiers: readonly TreeTier[];
+  private readonly cells = new Map<string, TreeCell>();
+  private readonly stale = new Set<string>();
+  private job: { cell: TreeCell; set: number; fresh: boolean; run: Slices } | null = null;
+  private waiting = 0;
   private readonly cover: Surface = { forest: 0, farm: 0, sand: 0, snowline: 0 };
   private readonly side: number;
-  /** Half side of the forest, m. */
-  readonly range: number;
-  private share = 1;
+  private readonly crown: THREE.ShaderMaterial;
+  private readonly shadow: THREE.ShaderMaterial;
+  /** From where to where each set is left out, m. */
+  readonly seen: Seen;
   /** What each wood is like. */
   readonly stands: Stands;
 
-  constructor(texture: THREE.Texture, private field: HeightField, private landscapes: readonly [Landscape, Landscape, Landscape], range: number) {
+  /** @param range distance within which the whole wood is there, apart from what stands below the crowns, m */
+  constructor(texture: THREE.Texture, private field: HeightField, private landscapes: readonly [Landscape, Landscape, Landscape], readonly range: number) {
     this.stands = new Stands(field);
     this.side = field.map ? SIDE_REAL : SIDE;
-    this.range = (Math.ceil((range * 2) / CELL) * CELL) / 2;
-    const half = (this.side * this.side) / 2, mid = this.range * 0.56, close = clamp(range * 0.28, 200, 480);
-    this.wide = new TreeTier({ cell: CELL, perCell: half, window: range, reach: 0, from: 0 }, (t, o, i, j) => this.wood(t, o, i, j, 0));
-    this.between = new TreeTier({ cell: CELL, perCell: half, window: mid + CELL / 2, reach: mid, from: 0.5 }, (t, o, i, j) => this.wood(t, o, i, j, 1));
-    this.near = new TreeTier({ cell: NEAR_CELL, perCell: NEAR_SIDE * NEAR_SIDE, window: close + NEAR_CELL / 2, reach: close, from: 0.5 }, (t, o, i, j) => this.thicket(t, o, i, j));
-    this.tiers = [this.near, this.wide, this.between];
-    for (const t of this.tiers) {
-      const tier = { reach: t.reach, thin: this.between.reach };
-      const shadows = t.add(shadowMaterial(texture, tier));
-      shadows.renderOrder = 1;
-      this.mesh.add(t.add(crownMaterial(texture, tier, this.range, this.craft)), shadows);
-    }
+    const fill = clamp(range * 0.42, 380, 850);
+    this.seen = [[range * 1.25, range * 1.75], [range * 0.62, range], [fill * 0.5, fill]];
+    this.crown = crownMaterial(texture, this.seen, this.craft);
+    this.shadow = shadowMaterial(texture, this.seen);
   }
 
   static texture(): Promise<THREE.Texture> {
@@ -65,61 +58,90 @@ export class Trees {
   /** Camera helper: trees in front of this point are thinned out. */
   readonly craft = { value: new THREE.Vector4() };
 
-  get pending(): number { return this.wide.grid.pending + this.between.grid.pending + (this.near.visible ? this.near.grid.pending * 0.5 : 0); }
-
-  /** Fewer trees close by and between when the machine is short of time, 0..1. */
-  set density(s: number) {
-    if (Math.abs(s - this.share) < 0.02) return;
-    this.share = s;
-    this.near.share(0.45 + 0.55 * s);
-    this.between.share(0.7 + 0.3 * s);
-  }
+  /** Work left, counted so that less than 40 means a few squares far away. */
+  get pending(): number { return this.waiting * 8; }
 
   reset(field: HeightField, landscapes: readonly [Landscape, Landscape, Landscape]): void {
     this.field = field;
     this.landscapes = landscapes;
     this.stands.reset(field);
-    for (const t of this.tiers) t.grid.invalidate();
+    for (const c of this.cells.values()) this.remove(c);
+    this.job = null;
+    this.stale.clear();
   }
 
   /** Whether this set can show another world without being built anew. */
   fits(field: HeightField): boolean { return (field.map ? SIDE_REAL : SIDE) === this.side; }
 
-  refresh(touches: (x: number, z: number, size: number) => boolean): void { this.stands.refresh(touches); for (const t of this.tiers) t.grid.refresh(touches); }
-
-  update(camera: THREE.Vector3, budgetMs: number): void {
-    const agl = camera.y - this.field.top(camera.x, camera.z), end = performance.now() + budgetMs;
-    this.stands.update(camera.x, camera.z, this.range, budgetMs * 0.35);
-    for (const t of this.tiers) {
-      // From high up nothing is near: those trees are neither planted nor drawn.
-      const seen = !t.plan.reach || agl < t.reach.value.y + 25;
-      t.visible = seen;
-      const left = end - performance.now();
-      if ((seen || agl < t.reach.value.y * 1.3) && left > 0) t.grid.update(camera, left);
-    }
+  /** Squares that touch some area are planted again; until then they stay as they are. */
+  refresh(touches: (x: number, z: number, size: number) => boolean): void {
+    this.stands.refresh(touches);
+    for (const [key, c] of this.cells) if (touches(c.i * CELL, c.j * CELL, CELL)) this.stale.add(key);
+    if (this.job && touches(this.job.cell.i * CELL, this.job.cell.j * CELL, CELL)) this.job = null;
   }
 
-  dispose(): void { for (const t of this.tiers) t.dispose(); }
+  private remove(c: TreeCell): void {
+    this.mesh.remove(c.crowns, c.shadows);
+    c.dispose();
+    this.cells.delete(`${c.i},${c.j}`);
+  }
+
+  update(camera: THREE.Vector3, budgetMs: number): void {
+    const end = performance.now() + budgetMs;
+    this.stands.update(camera.x, camera.z, this.seen[0]![1], budgetMs * 0.35);
+    do {
+      this.job ??= this.next(camera);
+      if (!this.job) break;
+      const { cell, set, fresh, run } = this.job;
+      if (!run.next().done) continue;
+      const key = `${cell.i},${cell.j}`, old = this.cells.get(key);
+      if (fresh && old && old !== cell) this.remove(old);
+      if (!this.cells.has(key)) { this.cells.set(key, cell); this.mesh.add(cell.crowns, cell.shadows); }
+      if (fresh && cell.sets > set) this.stale.delete(key);
+      this.job = null;
+    } while (performance.now() < end);
+    for (const c of this.cells.values()) c.show(camera, this.seen, STILL, DARK);
+  }
+
+  /** The nearest square that lacks something. Each is planted well before it can be seen. */
+  private next(camera: THREE.Vector3): typeof this.job {
+    const { cells, stale, seen } = this, far = seen[0]![1] + CELL, ci = Math.floor(camera.x / CELL), cj = Math.floor(camera.z / CELL), n = Math.ceil(far / CELL);
+    let best = Infinity, at: [number, number, number, boolean] | null = null, waiting = 0;
+    for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) {
+      // Distance to the nearest point of the square.
+      const d = Math.hypot(Math.max(i * CELL - camera.x, 0, camera.x - (i + 1) * CELL), Math.max(j * CELL - camera.z, 0, camera.z - (j + 1) * CELL));
+      if (d > far) continue;
+      const key = `${i},${j}`, c = cells.get(key), old = stale.has(key), has = old ? 0 : c?.sets ?? 0;
+      if (has === seen.length || d > seen[has]![1] + 200) continue;
+      waiting++;
+      // What is missing near by goes before what is only to be planted anew.
+      const rank = d + has * 60 + (old ? 300 : 0);
+      if (rank < best) { best = rank; at = [i, j, has, old]; }
+    }
+    this.waiting = waiting;
+    if (cells.size > 20) for (const c of cells.values()) if (Math.hypot((c.i + 0.5) * CELL - camera.x, (c.j + 0.5) * CELL - camera.z) > far + CELL * 2) { stale.delete(`${c.i},${c.j}`); this.remove(c); }
+    if (!at) return null;
+    const [i, j, set, fresh] = at, cell = (fresh ? undefined : cells.get(`${i},${j}`)) ?? new TreeCell(i, j, this.crown, this.shadow);
+    return { cell, set, fresh, run: fresh ? this.again(cell, cells.get(`${i},${j}`)?.sets ?? 1) : this.plant(cell, set) };
+  }
+
+  /** All sets a square had, in one go, so that none of its trees are missing meanwhile. */
+  private *again(cell: TreeCell, sets: number): Slices { for (let s = 0; s < sets; s++) yield* this.plant(cell, s); }
+
+  dispose(): void { for (const c of [...this.cells.values()]) this.remove(c); this.crown.dispose(); this.shadow.dispose(); }
 
   /** True when a sphere touches a trunk or crown. */
   hit(p: THREE.Vector3, radius: number): boolean {
-    const reach = radius + 9;
-    for (const { place, look, grid, plan: { cell, perCell }, visible } of this.tiers) {
-      if (!visible) continue;
-      const a = place.array as Float32Array, l = look.array as Uint8Array;
-      for (let j = Math.floor((p.z - reach) / cell); j <= Math.floor((p.z + reach) / cell); j++) for (let i = Math.floor((p.x - reach) / cell); i <= Math.floor((p.x + reach) / cell); i++) {
-        const slot = grid.find(i, j);
-        if (slot < 0) continue;
-        for (let o = slot * perCell * 4, end = o + perCell * 4; o < end; o += 4) {
-          const size = a[o + 3]!;
-          if (size <= 0) continue;
-          const species = Math.round((l[o]! / 255) * 8), up = (p.y - a[o + 1]!) / size;
-          if (up < 0 || up * size > size * (speciesJson[species]!.height / speciesJson[species]!.size) + radius) continue;
-          // Bare trunk below, crown above, tapering towards the top.
-          const crown = up < 0.25 ? 0.03 : CROWN[species]! * Math.min(1, Math.max(0.15, (1.02 - up) * 2.2));
-          if (Math.hypot(p.x - a[o]!, p.z - a[o + 2]!) < crown * size + radius) return true;
-        }
-      }
+    const reach = radius + 12;
+    for (let j = Math.floor((p.z - reach) / CELL); j <= Math.floor((p.z + reach) / CELL); j++) for (let i = Math.floor((p.x - reach) / CELL); i <= Math.floor((p.x + reach) / CELL); i++) {
+      const hit = this.cells.get(`${i},${j}`)?.some(p.x, p.z, reach, (species, x, y, z, size) => {
+        const up = (p.y - y) / size;
+        if (up < 0 || up * size > size * (speciesJson[species]!.height / speciesJson[species]!.size) + radius) return false;
+        // Bare trunk below, crown above, tapering towards the top.
+        const crown = up < 0.25 ? 0.03 : CROWN[species]! * Math.min(1, Math.max(0.15, (1.02 - up) * 2.2));
+        return Math.hypot(p.x - x, p.z - z) < crown * size + radius;
+      });
+      if (hit) return true;
     }
     return false;
   }
@@ -136,11 +158,9 @@ export class Trees {
     return any;
   }
 
-  private readonly tree: Tree = { x: 0, y: 0, z: 0, size: 0, species: 0, hue: 0, light: 0, flip: false, slopeX: 0, slopeZ: 0, dense: 0 };
-
   /** Decides what grows at a spot. The six numbers are chance, kind, growth, hue, brightness and mirroring. */
   private grow(x: number, z: number, [chance, kind, grow, hue, light, flip]: readonly number[], filler: boolean): Tree | null {
-    const { field, cover, tree } = this, real = field.map;
+    const { field, cover } = this, real = field.map;
     const h = field.height(x, z);
     if (h < 2.5) return null;
     const sx = (field.height(x + 3, z) - h) / 3, sz = (field.height(x, z + 3) - h) / 3;
@@ -171,46 +191,31 @@ export class Trees {
     // Between the big ones stand young ones.
     const young = filler ? 0.45 + 0.5 * grow! : 1;
     const height = young * (crown > 0 ? Math.max(2.5, crown * (0.72 + 0.4 * grow!)) : HEIGHT[s]! * stand.tall * (0.6 + 0.65 * grow!) * (0.65 + 0.35 * Math.min(1, treeline + 0.15)));
-    return Object.assign(tree, { x, y: h - 0.35, z, size: (height * meta.size) / meta.height, species: s, hue, light, flip: flip! > 0.5, slopeX: sx, slopeZ: sz, dense: clamp(density * thick) });
+    return { x, y: h - 0.35, z, size: (height * meta.size) / meta.height, species: s, hue, light, flip: flip! > 0.5, slopeX: sx, slopeZ: sz, rank: 0 };
   }
 
-  /** One half of the trees of a cell, taken like the squares of one colour on a chessboard. */
-  private wood(tier: TreeTier, base: number, ci: number, cj: number, half: number): void {
-    const { side, field } = this, rng = mulberry32(hash2(ci, cj, 77)), step = CELL / side, any = this.promise(ci, cj, CELL), draw = [0, 0, 0, 0, 0, 0];
-    let o = base;
-    for (let k = 0; k < side * side; k++) {
-      const col = k % side, row = Math.floor(k / side), x = (ci * side + col + rng()) * step, z = (cj * side + row + rng()) * step;
-      for (let q = 0; q < 6; q++) draw[q] = rng();
-      if ((col + row) % 2 !== half) continue;
-      tier.clear(o);
-      if (any > 0 && !(any < 0.06 && draw[0]! > 0.05)) {
-        const t = this.grow(x, z, draw, false);
-        if (t) tier.put(o, t, (draw[4]! * 7) % 1);
+  private *plant(cell: TreeCell, set: number): Slices {
+    const { field } = this, { i: ci, j: cj } = cell, filler = set === 2, side = filler ? SIDE_FILL : this.side, step = CELL / side, out: Tree[] = [], draw = [0, 0, 0, 0, 0, 0];
+    const any = this.promise(ci, cj, CELL);
+    for (let row = 0; row < side; row++) {
+      const rng = mulberry32(hash2(ci * 64 + row, cj, filler ? 191 : 77));
+      for (let col = 0; col < side; col++) {
+        const x = (ci * side + col + rng()) * step, z = (cj * side + row + rng()) * step;
+        for (let q = 0; q < 6; q++) draw[q] = rng();
+        // One in four of the wood is seen very far off.
+        if (!filler && (col % 2 === 0 && row % 2 === 0) !== (set === 0)) continue;
+        if (any < 0.06 && draw[0]! > 0.05) continue;
+        const t = this.grow(x, z, draw, filler);
+        if (t) { t.rank = (draw[4]! * 7 + draw[3]! * 3) % 1; out.push(t); }
       }
-      o++;
+      if (row % 2) yield;
     }
-    // Old trees the map knows by themselves take whatever slots are left: broad crowns, a little wider than those in a wood.
-    const place = tier.place.array, meta = speciesJson[3]!, end = base + tier.plan.perCell;
-    let free = base;
-    for (const [n, t] of (field.map?.planted(ci * CELL, cj * CELL, CELL) ?? []).entries()) {
-      if (n % 2 !== half) continue;
-      while (free < end && place[free * 4 + 3]! > 0) free++;
-      if (free === end) break;
+    // Old trees the map knows by themselves: broad crowns, a little wider than those in a wood.
+    const meta = speciesJson[3]!;
+    if (set === 0) for (const t of field.map?.planted(ci * CELL, cj * CELL, CELL) ?? []) {
       const r = hash2(Math.round(t.x), Math.round(t.z), 5) >>> 0;
-      tier.put(free, { x: t.x, y: field.height(t.x, t.z) - 0.2, z: t.z, size: (t.height * meta.size) / meta.height, species: 3, hue: (r & 255) / 255, light: ((r >> 8) & 127) / 255, flip: !!(r & 65536), slopeX: 0, slopeZ: 0, dense: 0 }, 0);
+      out.push({ x: t.x, y: field.height(t.x, t.z) - 0.2, z: t.z, size: (t.height * meta.size) / meta.height, species: 3, hue: (r & 255) / 255, light: ((r >> 8) & 127) / 255, flip: !!(r & 65536), slopeX: 0, slopeZ: 0, rank: ((r >> 17) & 255) / 255 });
     }
-  }
-
-  /** What stands between the others close to the camera. */
-  private thicket(tier: TreeTier, base: number, ci: number, cj: number): void {
-    const rng = mulberry32(hash2(ci, cj, 191)), step = NEAR_CELL / NEAR_SIDE, any = this.promise(ci, cj, NEAR_CELL), draw = [0, 0, 0, 0, 0, 0];
-    for (let k = 0; k < tier.plan.perCell; k++) {
-      const x = (ci * NEAR_SIDE + (k % NEAR_SIDE) + rng()) * step, z = (cj * NEAR_SIDE + Math.floor(k / NEAR_SIDE) + rng()) * step;
-      for (let q = 0; q < 6; q++) draw[q] = rng();
-      tier.clear(base + k);
-      if (any <= 0.2) continue;
-      const t = this.grow(x, z, draw, true);
-      if (t) tier.put(base + k, t, (draw[4]! * 7) % 1);
-    }
+    cell.plant(set, out);
   }
 }

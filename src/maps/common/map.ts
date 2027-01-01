@@ -67,6 +67,8 @@ export class PlaceMap {
     const plane = (id: string): Plane => pack!.planes.get(id)!, tall = pack?.planes.get('tall') ?? null;
     this.squares[square] = pack && { ground: plane('ground'), level: plane('level'), land: plane('land'), cover: plane('cover'), tall };
   }
+  /** Lays the finest ground there is round the player over the rest, in place of what was there before. */
+  patch(p: Plane | null): void { this.pack.patches.splice(0, this.pack.patches.length, ...(p ? [p] : [])); }
   /** Name of the file with a square. */
   file(square: number): string { const { count } = this.header.tiles!; return `t${square % count}_${Math.floor(square / count)}`; }
   private near(e: number, n: number): Ground { return this.header.tiles ? this.squares[this.square(e, n)] ?? this.whole : this.whole; }
@@ -80,6 +82,15 @@ export class PlaceMap {
       if (k > 0) h += (height(p, e, n) - h) * k;
     }
     return w < 1 ? h * w + height(this.wide, e, n) * (1 - w) : h;
+  }
+
+  /** Height in the squares, without the finest ground on top; by east and north. */
+  coarser(e: number, n: number): number { return height(this.near(e, n).ground, e, n); }
+
+  /** Whether the squares have water here, or its very edge; by east and north. */
+  wet(e: number, n: number): boolean {
+    const { ground: g, level: m } = this.near(e, n), w = m.n, k = Math.min(w - 1, Math.max(0, Math.floor((0.5 - (n - m.north) / m.side) * w))) * w + Math.min(w - 1, Math.max(0, Math.floor(((e - m.e) / m.side + 0.5) * w)));
+    return m.data[k] === m.data[k] || g.data[k]! < 0.4;
   }
 
   /** Level of a lake or river here, or -Infinity. */

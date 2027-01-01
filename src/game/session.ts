@@ -6,7 +6,7 @@ import type { Craft, FlightEnvironment, Outcome } from '@/crafts/types';
 import { launches } from '@/launches';
 import type { Launch } from '@/launches/types';
 import { preloadPhysics } from '@/physics/space';
-import type { EN } from '@/maps/types';
+import type { Pivot } from '@/maps/types';
 import type { World } from '@/world/world';
 import type { FlightSetup } from './settings';
 
@@ -34,7 +34,7 @@ export interface SavedFlight {
   /** Set when someone other than the chosen craft was flown on, such as a passenger who jumped. */
   kind?: string;
   /** Origin of the world on the map, if it is not the take-off. */
-  pivot?: EN;
+  pivot?: Pivot;
   /** Goal the player has set, in the game's coordinates. */
   waypoint?: Waypoint;
   /** Engine power to go on with, 0..1. */
@@ -54,7 +54,7 @@ export class Session {
   readonly wind = new THREE.Vector3();
   agl = 0;
   /** Where on the map the origin lies, if not at the take-off. */
-  pivot?: EN;
+  pivot?: Pivot;
   waypoint: Waypoint | null = null;
   private readonly start = new THREE.Vector3();
   private rest = 0;
